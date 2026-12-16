@@ -74,4 +74,4 @@ To package the checked-in code without npm, run `python3 scripts/package.py`. Th
 
 Slop! code is available under the [MIT license](LICENSE). Mediabunny 1.66.8 is distributed under [MPL 2.0](extension/Mediabunny-LICENSE.txt) and its [source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is available separately. The joke targets are original AI-generated images.
 
-The site serves DM Sans and Shrikhand locally under the SIL Open Font License. See the [DM Sans](site/dm-sans-OFL.txt) and [Shrikhand](site/shrikhand-OFL.txt) licenses.
+The site serves DM Sans locally under the [SIL Open Font License](site/dm-sans-OFL.txt).

@@ -17,7 +17,7 @@ files = sorted(shared + [
 ])
 targets = ["raccoon", "pizza", "drama", "brainrot", "heist", "gull"]
 pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
-         "dm-sans.woff2", "shrikhand.woff2", "dm-sans-OFL.txt", "shrikhand-OFL.txt"]
+         "dm-sans.woff2", "dm-sans-OFL.txt"]
 pages += [f"{target}.{suffix}" for target in targets for suffix in ["jpg", "webp"]]
 
 
