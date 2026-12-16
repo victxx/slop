@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Splat! — Snowballs & Tomatoes",
+  "name": "Slop! — Snowballs & Tomatoes",
   "description": "Throw snowballs and tomatoes on the current web page. Click the toolbar icon to play, then press Esc to exit.",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "action": {
-    "default_title": "Toggle Splat! on this page",
+    "default_title": "Toggle Slop! on this page",
     "default_icon": {
       "16": "icon16.png",
       "32": "icon32.png",

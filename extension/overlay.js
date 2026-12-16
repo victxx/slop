@@ -33,19 +33,19 @@ header,footer,#hint,#toast{position:fixed;display:flex;align-items:center}
 header{top:max(env(safe-area-inset-top),24px);left:2.4vw;right:2.4vw;gap:10px;pointer-events:none}
 header button{pointer-events:auto}
 #logo{margin-right:auto;letter-spacing:-.08em;font:italic 1000 43px/.96 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-3px;transform:rotate(-6deg) skewX(-5deg);filter:drop-shadow(0 2px 3px #0003);-webkit-text-stroke:1px}
-button,a,footer,#hint,#toast{border-radius:100px;border:1px solid #fff3;background:#141312ce;color:white;box-shadow:0 3px 14px #0002;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+button,a,footer,#hint,#toast{border-radius:8px;border:0;background:#fffaf0;color:#221c18}
 button,a{font:inherit;letter-spacing:-.025em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 19px;height:46px;transition:background .15s,transform .15s;text-decoration:none;white-space:nowrap;touch-action:manipulation}
-button:hover,a:hover{transform:translateY(-2px);background:#292827}
+button:hover,a:hover{background:#e8e2d7}
 button:active,a:active{transform:scale(.94)}
 button:focus-visible,a:focus-visible{outline:3px solid #67ccff;outline-offset:3px}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
 .round{padding:0;width:46px;flex-shrink:0}
-.white,.white:hover,[aria-pressed=true],[aria-pressed=true]:hover{background:#fff;color:#161416}
+.white,.white:hover,[aria-pressed=true],[aria-pressed=true]:hover{background:#ffe637;color:#221c18}
 #record{min-width:110px;font-variant-numeric:tabular-nums}
 #dot{width:13px;height:13px;background:#ff473a;border-radius:50%}#record.on{background:#e43123}#record.on #dot{background:white;border-radius:3px}
 footer{bottom:max(28px,calc(10px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);gap:4px;padding:7px}
 footer button{border:0;box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:16px;height:52px;padding:0 20px 0 12px}
-footer button:not([aria-pressed=true]):hover{background:#ffffff20}
+footer button:not([aria-pressed=true]):hover{background:#e8e2d7}
 footer canvas{width:40px;height:40px;filter:drop-shadow(1px 2px 3px #0003)}
 #clear{margin-right:3px}i{height:25px;border-left:1px solid #fff4;margin:0 5px}
 #hint,#toast{bottom:calc(112px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:13px;font-weight:500;max-width:96vw;padding:10px 16px;pointer-events:none;white-space:nowrap;background:#14131299}
@@ -105,7 +105,7 @@ footer{padding:5px;bottom:max(16px,env(safe-area-inset-bottom))}footer button{ga
 @media(max-width:340px){#bar button{font-size:13px}#bar canvas{width:28px;height:28px}}
 @media(max-width:550px){#change{margin-right:auto}}
 @media(max-height:700px){#panel .line:first-child{margin-bottom:5px}#qualityGroup{gap:9px;padding-bottom:9px}.control{margin:8px 0;gap:2px}#panel .actions,.videoopt{margin-top:5px}}
-#clear{color:white;min-width:36px}#clear svg{display:block;flex-shrink:0}
+#clear{color:#221c18;min-width:36px}#clear svg{display:block;flex-shrink:0}
 @media(min-height:701px) and (max-height:765px){
 #panel .control{margin:8px 0 6px}#qualityGroup{gap:10px;padding-bottom:12px}
 #panel .actions{margin-top:7px}#pattern{margin-bottom:8px}#panel .line:first-child{margin-bottom:9px}
@@ -123,7 +123,15 @@ footer{padding:5px;bottom:max(16px,env(safe-area-inset-bottom))}footer button{ga
 #shell.clean :is(header,footer,#panel,#hint,#toast){display:none!important}
 #shell.clean #scene{cursor:none}
 #shell.browse header,#shell.browse footer{opacity:.55}
-header{top:16px;right:16px;left:auto;gap:7px;z-index:3}
+header{top:12px;right:12px;left:auto;gap:7px;z-index:3;background:#fffaf0;padding:4px;border-radius:11px;box-shadow:0 6px 18px #24130836}
+#record{background:#d52219;color:white}
+#record:hover{background:#ad1510}
+#record.on{background:#221c18}
+#record #dot{background:white}
+#record.on #dot{background:#ff5344}
+#settings[aria-expanded=true]{background:#ffe637}
+#bar{background:#fffaf0;border-radius:12px}
+#bar i{display:none}
 header button{height:40px;padding:0 15px;font-size:14px}
 header .round{height:40px;width:40px;padding:0}
 #record{min-width:0}
@@ -131,8 +139,8 @@ header .round{height:40px;width:40px;padding:0}
 #panel{right:16px;top:66px;max-height:calc(100dvh - 82px)}
 #freezeTip{font-weight:400;font-size:13px;line-height:1.45;color:#eee;margin:12px 0}
 #freezeTip button{width:100%;margin-top:10px}
-#hint{font:500 13px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;white-space:normal;width:max-content;text-align:center;padding:9px 16px;bottom:100px;background:#141312ed}
-#toast{font-size:14px;line-height:1.35}
+#hint{font:500 13px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;white-space:normal;width:max-content;text-align:center;padding:9px 16px;bottom:100px;background:#221c18;color:#fffaf0}
+#toast{background:#221c18;color:white;font-size:14px;line-height:1.35}
 #bar{bottom:20px;box-shadow:0 3px 20px #0003}
 #bar button{height:45px;font-size:15px}
 #bar canvas{width:36px;height:36px}
@@ -147,6 +155,15 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
 #shell.browse header,#shell.browse footer{visibility:hidden}
 #shell.recording header button:not(#record),#shell.recording #hint{display:none!important}
 #shell.recording #record{pointer-events:auto}
+#shell #panel,#clip{border:0;border-radius:14px;background:#fffaf0;color:#221c18;box-shadow:0 10px 40px #24130840;color-scheme:light;backdrop-filter:none;-webkit-backdrop-filter:none}
+#panel :is(#freezeTip,output,#packNote,#note),#clip p{color:#60564d}
+#panel :is(button,select,#resetfx),#back{background:#ede7da;color:#221c18;border:0;color-scheme:light}
+#panel :is(button,select,#resetfx):hover,#back:hover{background:#ffde41}
+#panel input{accent-color:#221c18}
+#panel input[type=checkbox]{background:#b3aaa1}
+#panel input[type=checkbox]:checked{background:#221c18}
+#panel :is(.videoopt,#qualityGroup){border:0}
+#panel .maker{font-weight:500;display:block;margin:10px 0 2px;color:#60564d;font-size:12px}
 `);
   root.adoptedStyleSheets = [style];
   root.innerHTML = String.raw`<main id="shell">
@@ -156,7 +173,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
 <button id="settings" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Settings</span></button>
 <button id="sound" class="round" title="Mute (M)" aria-label="Mute"></button>
 <button id="record" aria-label="Record this tab"><span id="dot"></span><span id="recLabel">Record</span></button>
-<button class="round" id="quit" aria-label="Exit Splat" title="Exit Splat (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></header><section id="panel" aria-labelledby="ptitle" hidden>
+<button class="round" id="quit" aria-label="Exit Slop" title="Exit Slop (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></header><section id="panel" aria-labelledby="ptitle" hidden>
 <div class="line"><strong id="ptitle">Settings</strong><button class="round" id="closepanel" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <div id="qualityGroup">
 <div class="qualityRow"><canvas id="snowPreview" width="100" height="100" aria-hidden="true"></canvas><label for="snowQuality">Snowball quality</label><output id="snowQualityv" for="snowQuality">38%</output><input type="range" min="1" max="100" step="1" value="38" id="snowQuality"></div>
@@ -172,7 +189,8 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
 <div class="control"><label for="color">Saturation</label><output id="colorv" for="color">100%</output><input id="color" type="range" min="0" max="250" step="5" value="100"></div>
 </div><div class="line actions"><button id="resetfx">Reset</button></div>
 <div class="videoopt"><label class="line">Record without splats<input type="checkbox" id="onlyshots"></label>
-<p id="note">Record captures this tab and Splat sounds. Press R to stop.</p></div>
+<p id="note">Record captures this tab and Slop sounds. Press R to stop.</p></div>
+<small class="maker">Slop! · Made by victorxva</small>
 </section>
 
 <div id="hint">Click to throw or hold for a barrage</div><div hidden role="status" id="toast"></div>
@@ -427,7 +445,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
   $('onlyshots').onchange = () => {
     $('note').textContent = $('onlyshots').checked
       ? 'Only the throws will appear over the page. Press R to stop.'
-      : 'Record captures this tab and Splat sounds. Press R to stop.';
+      : 'Record captures this tab and Slop sounds. Press R to stop.';
   };
   const dots = tile(1, 1),
     ink = dots.getContext('2d', { alpha: false, willReadFrequently: true }),
@@ -1416,7 +1434,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
         return;
       }
       const doc = win.document;
-      doc.title = 'Splat!';
+      doc.title = 'Slop!';
       const css = new win.CSSStyleSheet();
       css.replaceSync(`
    :root{background:#19191b;color:white;font:600 14px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color-scheme:dark}
@@ -1425,8 +1443,8 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
    header{justify-content:space-between;padding-left:9px}
    output{font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
    output:before{content:'';width:9px;height:9px;border-radius:50%;background:#ff5146}
-   button{font:inherit;letter-spacing:-.02em;color:white;background:#323236;border:none;cursor:pointer;border-radius:40px;height:48px;flex:1;justify-content:center;padding:0 8px;min-width:0}
-   button:hover{background:#464649}button[aria-pressed=true]{color:#151518;background:white}
+   button{font:inherit;letter-spacing:-.02em;color:white;background:#323236;border:none;cursor:pointer;border-radius:8px;height:48px;flex:1;justify-content:center;padding:0 8px;min-width:0}
+   button:hover{background:#464649}button[aria-pressed=true]{color:#221c18;background:#ffe637}
    button:focus-visible{outline:2px solid #61beff;outline-offset:2px}
    canvas{width:33px;height:33px;filter:drop-shadow(0 1px 2px #0004)}
    #stop{flex:0 0 auto;background:#ce3327;height:30px;font-size:13px;padding:0 14px}
@@ -1545,7 +1563,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
       stream?.getTracks().forEach((tr) => tr.stop());
       blob = await result;
     } catch (e) {
-      console.warn('Splat export failed', e);
+      console.warn('Slop export failed', e);
     }
     if (dead || current !== rec) return;
     restore();
@@ -1557,7 +1575,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
     prevURL = URL.createObjectURL(blob);
     const save = $('save');
     save.href = prevURL;
-    save.download = 'Splat-' + Date.now() + (blob.type.includes('mp4') ? '.mp4' : '.webm');
+    save.download = 'Slop-' + Date.now() + (blob.type.includes('mp4') ? '.mp4' : '.webm');
     $('replay').onerror = () => {
       if (!$('clip').open) return;
       $('replay').hidden = true;
@@ -1651,7 +1669,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
       }
       const track = stream.getVideoTracks()[0];
       const movie = await globalThis.__splatRecorder220.begin(track, mix, (e) => {
-        console.warn('Splat capture failed', e);
+        console.warn('Slop capture failed', e);
         stop(true);
       });
       if (dead || document.hidden || track.readyState === 'ended') {
@@ -1667,7 +1685,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
       badge('rec');
       wake();
     } catch (e) {
-      console.warn('Splat recording failed', e);
+      console.warn('Slop recording failed', e);
       rec?.cancel();
       restore();
       if (!dead)
@@ -1766,7 +1784,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
   });
   listen($('record'), 'mouseenter', () => {
     if (!rec && !starting) {
-      $('hint').textContent = 'Records this tab with Splat sounds · R stops recording · 1 / 2 switch items';
+      $('hint').textContent = 'Records this tab with Slop sounds · R stops recording · 1 / 2 switch items';
       $('hint').hidden = false;
     }
   });
@@ -2000,7 +2018,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
   };
   controls();
   screenCanvas.focus({ preventScroll: true });
-  $('hint').textContent = 'Loading Splat…';
+  $('hint').textContent = 'Loading Slop…';
   Promise.all(
     ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((file) => send('asset', { file }).then(decode)),
   )
@@ -2021,7 +2039,7 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
     })
     .catch((e) => {
       if (!dead) {
-        $('hint').textContent = 'Could not load Splat. Reload the page and try again.';
+        $('hint').textContent = 'Could not load Slop. Reload the page and try again.';
         setTimeout(exit, 3200);
       }
     });

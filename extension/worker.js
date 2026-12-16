@@ -1,13 +1,13 @@
 'use strict';
-const title = 'Toggle Splat! on this page';
+const title = 'Toggle Slop! on this page';
 const badges = {
   ready: ['ON', '#1c754c', title],
   idle: ['', '#222222', title],
-  rec: ['REC', '#ca2424', 'Stop Splat! recording'],
+  rec: ['REC', '#ca2424', 'Stop Slop! recording'],
   blocked: [
     '!',
     '#ae411e',
-    'Splat! needs a regular web page. Browser pages and the Web Store are protected.',
+    'Slop! needs a regular web page. Browser pages and the Web Store are protected.',
   ],
 };
 async function badge(tabId, mode) {

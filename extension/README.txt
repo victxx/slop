@@ -1,16 +1,17 @@
-Splat! 2.2 — play on the current page
+Slop! 2.3 — play on the current page
+Made by victorxva
 
-If you already loaded this folder, open the extensions manager and click Reload on Splat!
+If you already loaded this folder, open the extensions manager and click Reload on Slop!
 Refresh any website that still has the old overlay open.
-If the browser asks for the new permissions, review them and enable Splat! to use the overlay.
+If the browser asks for the new permissions, review them and enable Slop! to use the overlay.
 For a fresh install, extract the ZIP, enable Developer mode, click Load unpacked,
-and choose the Splat folder containing manifest.json.
+and choose the Slop folder containing manifest.json.
 
 Chrome   chrome://extensions
 Brave    brave://extensions
 Edge     edge://extensions
 
-Pin Splat! and click it on a regular HTTP or HTTPS website. It runs in that tab.
+Pin Slop! and click it on a regular HTTP or HTTPS website. It runs in that tab.
 Browser settings, the Chrome Web Store and other protected pages block extensions.
 
 Click to throw. Hold and move the pointer for repeated throws.
@@ -23,7 +24,7 @@ Freeze takes a local snapshot of the visible tab so you can adjust page quality,
 dithering, noise and color. Click Go live to return to the moving page.
 Settings also controls both projectile quality sliders and the option to record without splats.
 
-Press R or click Record to capture the visible tab and Splat sound effects.
+Press R or click Record to capture the visible tab and Slop sound effects.
 Live recording requires a supported HTTPS page. Use Freeze if it is unavailable.
 During live recording, a floating window lets you select Snowball or Tomato
 and stop the recording. Keep that window open or close it to use just the keys.
@@ -39,7 +40,7 @@ The video includes visible page content. Check for private details before sharin
 The extension does not upload your screenshots or recordings.
 
 Sound timing
-Where WebCodecs is available, Splat! times the effects to the video frames and
+Where WebCodecs is available, Slop! times the effects to the video frames and
 mixes them locally on export. Older browsers and insecure pages may use the
 browser's real-time recorder instead. Leave the tab open until saving finishes.
 
@@ -49,6 +50,6 @@ License 2.0. See Mediabunny-LICENSE.txt. The unmodified library source is at
 https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
 
 Source and privacy notes
-https://github.com/victxx/slop/tree/v2.2.0
+https://github.com/victxx/slop/tree/v2.3.0
 No analytics or external servers are needed to play. Recordings can include
 private details on your screen. Check the preview before sharing.

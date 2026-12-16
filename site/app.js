@@ -13,10 +13,11 @@ const sheets = ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((src) =
   return img;
 });
 const targets = [
+  { name: 'Doughnut bandit', path: 'raccoon.jpg' },
   { name: 'Pineapple pizza', path: 'pizza.jpg' },
   { name: 'Fruit drama', path: 'drama.jpg', x: 0.37 },
   { name: 'Sushi capybara', path: 'brainrot.jpg', x: 0.57 },
-  { name: 'Crypto bro', path: 'crypto.jpg' },
+  { name: 'The royal pear', path: 'heist.jpg', x: 0.48 },
   { name: 'Fry thief', path: 'gull.jpg' },
 ];
 function targetFromLink() {
@@ -29,7 +30,26 @@ let activeTarget = targetFromLink(),
   requestedTarget = activeTarget,
   imageRequest = 0;
 photo.src = targets[activeTarget].path;
-$('targetName').textContent = targets[activeTarget].name;
+const thumbnails = targets.map((target, index) => {
+  const button = document.createElement('button');
+  button.title = target.name;
+  button.setAttribute('aria-label', target.name);
+  const thumb = new Image();
+  thumb.src = target.path.replace('.jpg', '.webp');
+  thumb.alt = '';
+  thumb.style.objectPosition = (target.x || 0.5) * 100 + '% center';
+  button.append(thumb);
+  button.onclick = () => {
+    if (activeTarget !== index || requestedTarget !== index) setTarget(index);
+  };
+  $('photos').append(button);
+  return button;
+});
+function showTarget() {
+  $('targetName').textContent = targets[activeTarget]?.name || 'Your photo';
+  thumbnails.forEach((b, i) => b.setAttribute('aria-pressed', String(i === activeTarget)));
+}
+showTarget();
 const tile = (w, h) => {
   let c = document.createElement('canvas');
   c.width = w;
@@ -1115,8 +1135,8 @@ function sfx(name) {
   }
 }
 const paths = {
-  sound: 'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
-  mute: 'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m-6 0 6-6',
+  sound: 'M2 8h5l6-5v18l-6-5H2zM15 8l2-1.6q5 5.6 0 11.2L15 16q3-4 0-8m3-4 2-1.5q8 9.5 0 19L18 20q6-8 0-16',
+  mute: 'M2 8h5l6-5v18l-6-5H2zM16 8l3 2.5L22 8l1.5 1.5L21 12l2.5 2.5L22 16l-3-2.5L16 16l-1.5-1.5L17 12l-2.5-2.5z',
   expand: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',
   exit: 'M4 10h6V4m4 0v6h6M4 14h6v6m4 0v-6h6',
 };
@@ -1165,9 +1185,10 @@ async function setTarget(index, file) {
     focusY = 0.5;
     $('zoom').value = 1;
     $('change').querySelector('span').textContent = file ? 'Change photo' : 'Upload photo';
-    $('targetName').textContent = file ? 'Your photo' : targets[index].name;
+
     if (file || activeTarget === -1) $('quality').value = file ? 100 : $('quality').defaultValue;
     activeTarget = index;
+    showTarget();
     const slug = index > 0 ? '#' + targets[index].path.split('.')[0] : '';
     if (location.protocol.startsWith('http'))
       history.replaceState(null, '', location.pathname + location.search + slug);
@@ -1275,6 +1296,11 @@ window.onkeydown = (e) => {
   if (e.target.tagName === 'SELECT') return;
   if (e.target.type === 'range' && /^[12]$/.test(e.key)) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('install').open || $('clip').open) return;
+  if (!editing && e.target.type !== 'range' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    cycle(e.key === 'ArrowRight' ? 1 : -1);
+    return;
+  }
   if (editing && ['Escape', 'Enter'].includes(e.key)) {
     edit(false);
     e.preventDefault();
@@ -1334,7 +1360,7 @@ $('record').onclick = () => {
       let blob = new Blob(chunks, { type: mime });
       if (prevURL) URL.revokeObjectURL(prevURL);
       prevURL = URL.createObjectURL(blob);
-      $('save').download = 'Splat-' + Date.now() + (mime.includes('mp4') ? '.mp4' : '.webm');
+      $('save').download = 'Slop-' + Date.now() + (mime.includes('mp4') ? '.mp4' : '.webm');
       $('save').href = prevURL;
       document.querySelector('video').src = prevURL;
       $('clip').showModal();
@@ -1375,8 +1401,9 @@ Promise.all([demo.decode(), ...sheets.map((s) => s.decode())])
     initProjectiles();
     requestAnimationFrame(draw);
   })
-  .catch(() => toast('Could not load the images.'));
+  .catch(() => toast('Could not load the images. Reload to try again.'));
 if (matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Tap or hold to throw';
+setTimeout(() => ($('hint').hidden = true), 4700);
 
 const install = $('install'),
   preview = install.querySelector('video');

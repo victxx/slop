@@ -1,15 +1,17 @@
-# Splat!
+# Slop!
+
+Made by [victorxva](https://victorxva.com).
 
 Throw snowballs and tomatoes at a photo or the page you’re browsing. Record the mess, switch items mid-throw, and save a clean clip.
 
-**[Play online](https://slop.victorxva.com/)** · **[Download the extension](https://github.com/victxx/slop/releases/latest/download/Splat-extension.zip)** · [Watch the demo](https://slop.victorxva.com/Splat-on-page.mp4)
+**[Play online](https://slop.victorxva.com/)** · **[Download the extension](https://github.com/victxx/slop/releases/latest/download/Slop-extension.zip)** · [Watch the demo](https://slop.victorxva.com/Slop-on-page.mp4)
 
 ## Install on desktop
 
-1. Download **Splat-extension.zip** above. Extract it and keep the **Splat** folder somewhere permanent.
+1. Download **Slop-extension.zip** above. Extract it and keep the **Slop** folder somewhere permanent.
 2. Open `chrome://extensions`, `brave://extensions` or `edge://extensions`. Enable **Developer mode**.
-3. Choose **Load unpacked** and select the **Splat** folder containing `manifest.json`.
-4. Pin Splat! and click its icon on a regular web page. Click to throw, or hold to keep throwing.
+3. Choose **Load unpacked** and select the **Slop** folder containing `manifest.json`.
+4. Pin Slop! and click its icon on a regular web page. Click to throw, or hold to keep throwing.
 
 To install directly from a checkout, select the [extension](extension/) folder instead. No build or sign-in is required. To update an unpacked copy, replace its files, click **Reload** in the extensions manager and refresh the page.
 
@@ -25,13 +27,13 @@ To install directly from a checkout, select the [extension](extension/) folder i
 
 During a live recording, use the floating selector or press 1 and 2. Press R or Esc to stop, then **Save video**. Some sites block inline previews, but you can still download the file. Browser settings and other protected pages block injection. Use **Freeze** for a still frame and image filters, including on HTTP pages.
 
-In the web app, use the arrows to change targets or upload your own picture. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
+In the web app, choose a thumbnail or use the arrow keys to change targets or upload your own picture. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
 
 ## What the extension can access
 
 Read the [manifest](extension/manifest.json), [service worker](extension/worker.js) and [overlay](extension/overlay.js) directly. These are the files included in the download.
 
-| Permission | How Splat! uses it |
+| Permission | How Slop! uses it |
 | --- | --- |
 | `activeTab` | Temporarily access the tab where you clicked the icon. Freeze takes a screenshot of its visible area. |
 | `scripting` | Add the game controls and canvas to that tab. The overlay checks page layout and scroll positions so splats follow the page. |
@@ -43,14 +45,14 @@ The website serves static assets. Your selected photo and generated clips are pr
 
 ## Check the download
 
-Download [SHA256SUMS](https://github.com/victxx/slop/releases/latest/download/SHA256SUMS) from the matching release alongside the ZIP. On macOS run `shasum -a 256 -c SHA256SUMS`. On Linux use `sha256sum -c SHA256SUMS`. On Windows compare `Get-FileHash .\\Splat-extension.zip -Algorithm SHA256` with the published digest.
+Download [SHA256SUMS](https://github.com/victxx/slop/releases/latest/download/SHA256SUMS) from the matching release alongside the ZIP. On macOS run `shasum -a 256 -c SHA256SUMS`. On Linux use `sha256sum -c SHA256SUMS`. On Windows compare `Get-FileHash .\\Slop-extension.zip -Algorithm SHA256` with the published digest.
 
 A matching digest confirms the file matches the release. You can also compare the unpacked files with the tagged source.
 
 ```sh
-git clone --branch v2.2.0 https://github.com/victxx/slop.git
-unzip Splat-extension.zip -d check
-diff -r slop/extension check/Splat
+git clone --branch v2.3.0 https://github.com/victxx/slop.git
+unzip Slop-extension.zip -d check
+diff -r slop/extension check/Slop
 ```
 
 ## Build locally
@@ -70,4 +72,6 @@ To package the checked-in code without npm, run `python3 scripts/package.py`. Th
 
 ## License
 
-Splat! code is available under the [MIT license](LICENSE). Mediabunny 1.66.8 is distributed under [MPL 2.0](extension/Mediabunny-LICENSE.txt) and its [source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is available separately. The joke targets are original AI-generated images.
+Slop! code is available under the [MIT license](LICENSE). Mediabunny 1.66.8 is distributed under [MPL 2.0](extension/Mediabunny-LICENSE.txt) and its [source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is available separately. The joke targets are original AI-generated images.
+
+The site serves DM Sans and Shrikhand locally under the SIL Open Font License. See the [DM Sans](site/dm-sans-OFL.txt) and [Shrikhand](site/shrikhand-OFL.txt) licenses.

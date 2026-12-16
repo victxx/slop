@@ -5,11 +5,29 @@
   "outputDirectory": "dist",
   "headers": [
     {
-      "source": "/(Splat-extension.zip|SHA256SUMS)",
+      "source": "/(Slop-extension.zip|SHA256SUMS)",
       "headers": [
-        {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"},
-        {"key": "Content-Disposition", "value": "attachment"}
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
+        }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/Splat-extension.zip",
+      "destination": "/Slop-extension.zip",
+      "permanent": false
+    },
+    {
+      "source": "/Splat-on-page.mp4",
+      "destination": "/Slop-on-page.mp4",
+      "permanent": false
     }
   ]
 }

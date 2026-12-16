@@ -9,13 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "extension"
 SITE = ROOT / "site"
 DIST = ROOT / "dist"
-ARCHIVE = DIST / "Splat-extension.zip"
+ARCHIVE = DIST / "Slop-extension.zip"
 shared = ["icon128.png", "pulp.png", "snow.png", "splat.png", "tomatoes.png"]
 files = sorted(shared + [
     "manifest.json", "worker.js", "overlay.js", "recorder.js", "README.txt",
     "Mediabunny-LICENSE.txt", "LICENSE.txt", "icon16.png", "icon32.png", "icon48.png"
 ])
-pages = ["app.js", "index.html", "pizza.jpg", "drama.jpg", "brainrot.jpg", "crypto.jpg", "gull.jpg", "Splat-on-page.mp4"]
+targets = ["raccoon", "pizza", "drama", "brainrot", "heist", "gull"]
+pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
+         "dm-sans.woff2", "shrikhand.woff2", "dm-sans-OFL.txt", "shrikhand-OFL.txt"]
+pages += [f"{target}.{suffix}" for target in targets for suffix in ["jpg", "webp"]]
 
 
 def build():
@@ -25,7 +28,7 @@ def build():
             (DIST / name).write_bytes((folder / name).read_bytes())
     with zipfile.ZipFile(ARCHIVE, "w") as archive:
         for name in files:
-            entry = zipfile.ZipInfo("Splat/" + name, (2026, 1, 1, 0, 0, 0))
+            entry = zipfile.ZipInfo("Slop/" + name, (2026, 1, 1, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, (EXT / name).read_bytes())
@@ -41,9 +44,9 @@ def verify():
     for key in ["host_permissions", "content_scripts", "optional_permissions", "optional_host_permissions"]:
         assert not manifest.get(key), key
     with zipfile.ZipFile(ARCHIVE) as archive:
-        assert archive.namelist() == ["Splat/" + name for name in files]
+        assert archive.namelist() == ["Slop/" + name for name in files]
         for name in files:
-            assert archive.read("Splat/" + name) == (EXT / name).read_bytes(), name
+            assert archive.read("Slop/" + name) == (EXT / name).read_bytes(), name
     checksum = sha256(ARCHIVE.read_bytes()).hexdigest()
     assert checksum == (DIST / "SHA256SUMS").read_text().split()[0]
     for folder, names in [(EXT, shared), (SITE, pages)]:
