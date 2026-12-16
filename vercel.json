@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "python3 scripts/package.py",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(Splat-extension.zip|SHA256SUMS)",
+      "headers": [
+        {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"},
+        {"key": "Content-Disposition", "value": "attachment"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+Splat! 2.2 — play on the current page
+
+If you already loaded this folder, open the extensions manager and click Reload on Splat!
+Refresh any website that still has the old overlay open.
+If the browser asks for the new permissions, review them and enable Splat! to use the overlay.
+For a fresh install, extract the ZIP, enable Developer mode, click Load unpacked,
+and choose the Splat folder containing manifest.json.
+
+Chrome   chrome://extensions
+Brave    brave://extensions
+Edge     edge://extensions
+
+Pin Splat! and click it on a regular HTTP or HTTPS website. It runs in that tab.
+Browser settings, the Chrome Web Store and other protected pages block extensions.
+
+Click to throw. Hold and move the pointer for repeated throws.
+1 switches to snowballs. 2 switches to tomatoes. C clears all marks.
+M toggles sound. H hides or restores the controls. Esc closes the overlay.
+Hold Alt (Option on Mac) while browsing to let clicks reach the page.
+Scroll to move down the page. A new page may need another click on the extension icon.
+
+Freeze takes a local snapshot of the visible tab so you can adjust page quality,
+dithering, noise and color. Click Go live to return to the moving page.
+Settings also controls both projectile quality sliders and the option to record without splats.
+
+Press R or click Record to capture the visible tab and Splat sound effects.
+Live recording requires a supported HTTPS page. Use Freeze if it is unavailable.
+During live recording, a floating window lets you select Snowball or Tomato
+and stop the recording. Keep that window open or close it to use just the keys.
+If floating windows are unavailable, press 1 for snowballs or 2 for tomatoes.
+In Freeze mode the controls stay on the page. Neither set of controls is saved.
+Click Stop or press R or Esc, then Save video. Switching tabs stops the recording.
+Some sites block inline previews. The Save video button still works.
+
+Permissions
+activeTab and scripting run the overlay on a page when you click the toolbar icon.
+tabCapture enables live video when you start recording. No microphone or site audio is recorded.
+The video includes visible page content. Check for private details before sharing.
+The extension does not upload your screenshots or recordings.
+
+Sound timing
+Where WebCodecs is available, Splat! times the effects to the video frames and
+mixes them locally on export. Older browsers and insecure pages may use the
+browser's real-time recorder instead. Leave the tab open until saving finishes.
+
+Third-party software
+This extension bundles Mediabunny 1.66.8 by Vanilagy under the Mozilla Public
+License 2.0. See Mediabunny-LICENSE.txt. The unmodified library source is at
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
+
+Source and privacy notes
+https://github.com/victxx/slop/tree/v2.2.0
+No analytics or external servers are needed to play. Recordings can include
+private details on your screen. Check the preview before sharing.

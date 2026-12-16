@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Splat! — Snowballs & Tomatoes",
+  "description": "Throw snowballs and tomatoes on the current web page. Click the toolbar icon to play, then press Esc to exit.",
+  "version": "2.2.0",
+  "action": {
+    "default_title": "Toggle Splat! on this page",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "tabCapture"
+  ],
+  "minimum_chrome_version": "116"
+}
