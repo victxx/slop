@@ -15,10 +15,8 @@ files = sorted(shared + [
     "manifest.json", "worker.js", "overlay.js", "recorder.js", "README.txt",
     "Mediabunny-LICENSE.txt", "LICENSE.txt", "icon16.png", "icon32.png", "icon48.png"
 ])
-targets = ["raccoon", "pizza", "drama", "brainrot", "heist", "gull"]
 pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
-         "dm-sans.woff2", "dm-sans-OFL.txt"]
-pages += [f"{target}.{suffix}" for target in targets for suffix in ["jpg", "webp"]]
+         "dm-sans.woff2", "dm-sans-OFL.txt", "founders.webp", "fruits.webp"]
 
 
 def build():

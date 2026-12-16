@@ -13,14 +13,19 @@ const sheets = ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((src) =
   return img;
 });
 const targets = [
-  { name: 'Doughnut bandit', path: 'raccoon.jpg' },
-  { name: 'Pineapple pizza', path: 'pizza.jpg' },
-  { name: 'Fruit drama', path: 'drama.jpg', x: 0.37 },
-  { name: 'Sushi capybara', path: 'brainrot.jpg', x: 0.57 },
-  { name: 'The royal pear', path: 'heist.jpg', x: 0.48 },
-  { name: 'Fry thief', path: 'gull.jpg' },
+  {
+    name: 'Founders',
+    path: 'founders.webp',
+    description: 'Paper portraits of Elizabeth Holmes, Sam Bankman-Fried and Do Kwon',
+  },
+  {
+    name: 'Fruits',
+    path: 'fruits.webp',
+    description: 'Paper cutouts of a banana groom, a crying strawberry bride and a masked pear',
+  },
 ];
 function targetFromLink() {
+  if (['#drama', '#heist'].includes(location.hash)) return 1;
   return Math.max(
     0,
     targets.findIndex((t) => location.hash === '#' + t.path.split('.')[0]),
@@ -30,24 +35,23 @@ let activeTarget = targetFromLink(),
   requestedTarget = activeTarget,
   imageRequest = 0;
 photo.src = targets[activeTarget].path;
-const thumbnails = targets.map((target, index) => {
+const targetButtons = targets.map((target, index) => {
   const button = document.createElement('button');
-  button.title = target.name;
-  button.setAttribute('aria-label', target.name);
-  const thumb = new Image();
-  thumb.src = target.path.replace('.jpg', '.webp');
-  thumb.alt = '';
-  thumb.style.objectPosition = (target.x || 0.5) * 100 + '% center';
-  button.append(thumb);
+  button.textContent = target.name;
   button.onclick = () => {
     if (activeTarget !== index || requestedTarget !== index) setTarget(index);
   };
-  $('photos').append(button);
+  $('targets').append(button);
   return button;
 });
 function showTarget() {
-  $('targetName').textContent = targets[activeTarget]?.name || 'Your photo';
-  thumbnails.forEach((b, i) => b.setAttribute('aria-pressed', String(i === activeTarget)));
+  document.documentElement.classList.toggle('paper', activeTarget >= 0);
+  $('crop').hidden = activeTarget >= 0;
+  screenCanvas.setAttribute(
+    'aria-label',
+    (targets[activeTarget]?.description || 'Your photo') + '. Click or hold to throw.',
+  );
+  targetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === activeTarget)));
 }
 showTarget();
 const tile = (w, h) => {
@@ -143,18 +147,53 @@ function layout() {
   screenCanvas.height = paper.height = H;
   renderPhoto();
 }
+// A fixed paper texture keeps the background still even in recorded clips.
+function paperTexture() {
+  const texture = tile(384, 384),
+    p = texture.getContext('2d');
+  const img = p.createImageData(texture.width, texture.height);
+  let seed = 43;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const value = 242 + (seed >>> 28);
+    img.data.set([value, value, value - 2, 255], i);
+  }
+  p.putImageData(img, 0, 0);
+  return paperCtx.createPattern(texture, 'repeat');
+}
+const stock = paperTexture();
 function renderPhoto() {
-  scale = Math.max(W / photo.width, H / photo.height) * Number($('zoom').value);
-  let w = photo.width * scale,
-    h = photo.height * scale;
-  ox = clamp(W / 2 - focusX * w, W - w, 0);
-  oy = clamp(H / 2 - focusY * h, H - h, 0);
-  focusX = (W / 2 - ox) / w;
-  focusY = (H / 2 - oy) / h;
-  paperCtx.fillStyle = '#252423';
+  const collage = activeTarget >= 0;
+  paperCtx.fillStyle = collage ? stock : '#252423';
   paperCtx.fillRect(0, 0, W, H);
   paperCtx.imageSmoothingQuality = 'high';
-  paperCtx.drawImage(photo, ox, oy, w, h);
+  if (collage) {
+    // Leave room for the controls while keeping the entire cutout visible.
+    const compact = innerHeight <= 530;
+    const narrow = innerWidth <= 750;
+    const topInset = narrow ? 100 : compact ? 64 : 94;
+    const bottomInset = compact ? (innerWidth <= 440 ? 144 : 90) : narrow ? 205 : 192;
+    const top = Math.max(0.095, topInset / innerHeight) * H;
+    const bottom = Math.max(0.16, bottomInset / innerHeight) * H;
+    scale = Math.min((0.916 * W) / photo.width, Math.max(0.22 * H, H - top - bottom) / photo.height);
+    ox = (W - photo.width * scale) / 2;
+    oy = top + (H - top - bottom - photo.height * scale) / 2;
+    paperCtx.save();
+    paperCtx.shadowColor = '#201a1740';
+    paperCtx.shadowOffsetY = D * 0.005;
+    paperCtx.shadowBlur = D * 0.009;
+    paperCtx.drawImage(photo, ox, oy, photo.width * scale, photo.height * scale);
+    paperCtx.restore();
+  } else {
+    scale = Math.max(W / photo.width, H / photo.height) * Number($('zoom').value);
+    const w = photo.width * scale,
+      h = photo.height * scale;
+    ox = clamp(W / 2 - focusX * w, W - w, 0);
+    oy = clamp(H / 2 - focusY * h, H - h, 0);
+    focusX = (W / 2 - ox) / w;
+    focusY = (H / 2 - oy) / h;
+    paperCtx.drawImage(photo, ox, oy, w, h);
+  }
   filterPhoto();
 }
 const field = tile(1, 1),
@@ -1010,12 +1049,18 @@ function drawProjectile(g, s, t, ratio) {
 }
 
 function attached(t) {
+  // Printed cutouts stay fixed on the sheet. Only uploaded photos shake.
+  if (activeTarget >= 0 || cleanTake()) {
+    g.drawImage(base, 0, 0, W, H);
+    if (!cleanTake()) drawPacks(splats, t, drawMark);
+    return;
+  }
   let tx = 0,
     ty = 0,
     rot = 0;
   for (let m of splats) {
     let a = (t - m.t) / 1000;
-    if (a > 0.65 || cleanTake()) continue;
+    if (a > 0.65) continue;
     let amp = Math.sin(37 * a) * Math.exp(-13 * a) * (m.k ? 0.93 : 1);
     tx += D * (m.ax * 0.033) * amp;
     ty += D * (m.ay * 0.023 - 0.011) * amp;
@@ -1029,10 +1074,6 @@ function attached(t) {
   g.scale(z, z);
   g.translate(-W / 2, -H / 2);
   g.drawImage(base, 0, 0, W, H);
-  if (cleanTake()) {
-    g.restore();
-    return;
-  }
   drawPacks(splats, t, drawMark);
   g.restore();
 }
@@ -1181,7 +1222,7 @@ async function setTarget(index, file) {
     if (request !== imageRequest) return;
     photo = img;
     clearAll();
-    focusX = targets[index]?.x ?? 0.5;
+    focusX = 0.5;
     focusY = 0.5;
     $('zoom').value = 1;
     $('change').querySelector('span').textContent = file ? 'Change photo' : 'Upload photo';
@@ -1210,8 +1251,6 @@ function cycle(direction) {
   const from = requestedTarget === -1 ? (direction > 0 ? -1 : 0) : requestedTarget;
   setTarget((from + direction + n) % n);
 }
-$('prev').onclick = () => cycle(-1);
-$('next').onclick = () => cycle(1);
 window.addEventListener('hashchange', () => setTarget(targetFromLink()));
 function load(file) {
   if (file) setTarget(-1, file);
@@ -1395,9 +1434,9 @@ $('clip').addEventListener('close', () => {
 Promise.all([demo.decode(), ...sheets.map((s) => s.decode())])
   .then(() => {
     makeArt();
-    focusX = targets[activeTarget]?.x ?? 0.5;
     layout();
     ready = true;
+    screenCanvas.hidden = false;
     initProjectiles();
     requestAnimationFrame(draw);
   })

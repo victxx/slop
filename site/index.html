@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -15,7 +15,7 @@
   </head>
   <body>
     <main>
-      <canvas id="scene" aria-label="Click or hold to throw"></canvas>
+      <canvas hidden id="scene" aria-label="Click or hold to throw"></canvas>
       <header>
         <div id="brand">
           <h1>Slop!</h1>
@@ -124,18 +124,7 @@
       <input hidden id="file" type="file" accept="image/*" />
       <div id="hint">Click to throw. Hold to keep throwing.</div>
       <div hidden role="status" id="toast"></div>
-      <nav id="targets" aria-label="Choose a target">
-        <div class="caption">
-          <button id="prev" title="Previous target" aria-label="Previous target">
-            <svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8 2-2.5-6-5.5 6-5.5z" /></svg>
-          </button>
-          <span id="targetName" aria-live="polite"></span>
-          <button id="next" title="Next target" aria-label="Next target">
-            <svg viewBox="0 0 24 24"><path d="m9 4 9 8-9 8-2-2.5 6-5.5-6-5.5z" /></svg>
-          </button>
-        </div>
-        <div id="photos"></div>
-      </nav>
+      <nav id="targets" aria-label="Choose a collage"></nav>
       <footer id="bar" aria-label="Throwing items">
         <button id="ice" aria-pressed="true" title="Snowball (1)">
           <canvas id="snow" width="100" height="100"></canvas><span>Snowball</span>
