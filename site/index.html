@@ -251,6 +251,21 @@
       </footer>
       <div id="drop" hidden>Drop a photo or video here</div>
     </main>
+    <dialog id="welcome" aria-labelledby="welcomeTitle" aria-describedby="privacy responsibility">
+      <div>
+        <h2 id="welcomeTitle">Before you throw</h2>
+        <canvas id="welcomeArt" width="172" height="100" aria-hidden="true"></canvas>
+      </div>
+      <p id="privacy">
+        <strong>Your photos, videos, tab captures and recordings stay on your device.</strong>
+        When you use Browse, your searches and links go directly to the sites you choose.
+      </p>
+      <p id="responsibility">I supply the tomatoes and snowballs. I’m not responsible for where they land.</p>
+      <form method="dialog">
+        <span>— victorxva</span>
+        <button class="white" autofocus>Got it</button>
+      </form>
+    </dialog>
     <dialog id="browserDialog" aria-labelledby="browseTitle">
       <div class="browserTitle">
         <h2 id="browseTitle">Browse</h2>

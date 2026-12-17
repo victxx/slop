@@ -160,6 +160,9 @@ function makeArt() {
     $(i ? 'tomato' : 'snow')
       .getContext('2d')
       .drawImage(art[i][4], 0, 0, 100, 100);
+  const welcomeArt = $('welcomeArt').getContext('2d');
+  welcomeArt.drawImage($('snow'), 0, 0);
+  welcomeArt.drawImage($('tomato'), 72, 0);
 }
 const bags = [[], [], [], []],
   previous = [-1, -1, -1, -1];
@@ -1455,7 +1458,7 @@ $('file').onchange = (e) => {
 };
 window.ondragover = (e) => {
   e.preventDefault();
-  $('drop').hidden = false;
+  if (!$('welcome').open) $('drop').hidden = false;
 };
 window.ondragleave = (e) => {
   if (!e.relatedTarget) $('drop').hidden = true;
@@ -1463,9 +1466,9 @@ window.ondragleave = (e) => {
 window.ondrop = (e) => {
   e.preventDefault();
   $('drop').hidden = true;
-  load(e.dataTransfer.files[0]);
+  if (!$('welcome').open) load(e.dataTransfer.files[0]);
 };
-window.onpaste = (e) => !$('browserDialog').open && load(e.clipboardData.files[0]);
+window.onpaste = (e) => !$('welcome').open && !$('browserDialog').open && load(e.clipboardData.files[0]);
 $('crop').onclick = () => edit(!editing);
 $('done').onclick = () => edit(false);
 $('zoom').oninput = renderPhoto;
@@ -1524,7 +1527,7 @@ screenCanvas.onpointercancel =
     };
 window.onblur = () => (held = null);
 window.onkeydown = (e) => {
-  if (e.target.tagName === 'SELECT' || $('browserDialog').open) return;
+  if (e.target.tagName === 'SELECT' || $('welcome').open || $('browserDialog').open) return;
   if (frameOpen) {
     if (e.key === 'Escape') closePage();
     if (e.key.startsWith('Arrow')) return;
@@ -1721,7 +1724,8 @@ document.addEventListener(
 );
 window.addEventListener('resize', placeTip);
 document.fonts.ready.then(placeTip);
-showTip();
+$('welcome').addEventListener('close', showTip, { once: true });
+$('welcome').showModal();
 
 const install = $('install'),
   preview = install.querySelector('video');

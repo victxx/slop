@@ -646,6 +646,48 @@ dialog::backdrop {
 dialog h2 {
   font-size: 28px;
 }
+#welcome {
+  width: min(440px, 94vw);
+  padding: clamp(18px, 5vw, 26px);
+}
+#welcome div,
+#welcome form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#welcomeTitle {
+  font-size: clamp(21px, 6vw, 30px);
+  letter-spacing: -0.06em;
+}
+#welcomeArt {
+  width: clamp(56px, 17vw, 82px);
+  filter: drop-shadow(0 3px 3px #0003);
+  transform: rotate(-9deg);
+}
+#welcome p {
+  margin: 15px 0;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.022em;
+}
+#welcome strong {
+  font-weight: 700;
+}
+#welcome form span {
+  font: italic 1000 17px var(--brand-font);
+  color: var(--red);
+  transform: rotate(-4deg);
+}
+@media (max-height: 360px) {
+  #welcome {
+    padding: 14px 20px;
+    width: min(520px, 94vw);
+  }
+  #welcome p {
+    margin: 10px 0;
+  }
+}
 #install {
   width: min(465px, 94vw);
 }

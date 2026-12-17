@@ -29,7 +29,7 @@ During a live recording, use the floating selector or press 1 and 2. Press R or 
 
 In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Click a thumbnail to pick a cutout, or step through the five choices with the on-screen arrows or the left and right arrow keys. Each category remembers your last selection during the session. You can also upload, paste or drop a photo or video. Use the frame tool to adjust the crop. Videos loop silently and can be paused. Recordings include the visible frames and Slop effects. Video support depends on the formats your browser can play.
 
-The two tips on page load point to Upload and the browser extension. They advance automatically. Click the arrow to continue or press Escape to skip.
+Choose **Got it** or press Escape to close the opening note about privacy and responsibility. The two tips that follow point to Upload and the browser extension. They advance automatically. Click the arrow to continue or press Escape to skip.
 
 Built-in targets and both throw effects start at 38% quality. Uploaded photos and videos open at 100%. The quality sliders also control the splats and debris.
 
