@@ -2,7 +2,7 @@
 
 Made by [victorxva](https://victorxva.com).
 
-Throw snowballs and tomatoes at a photo or the page you’re browsing. Record the mess, switch items mid-throw, and save a clean clip.
+Throw snowballs and tomatoes at a photo, video or the page you’re browsing. Record the mess, switch items mid-throw, and save a clean clip.
 
 **[Play online](https://slop.victorxva.com/)** · **[Download the extension](https://github.com/victxx/slop/releases/latest/download/Slop-extension.zip)** · [Watch the demo](https://slop.victorxva.com/Slop-on-page.mp4)
 
@@ -27,7 +27,11 @@ To install directly from a checkout, select the [extension](extension/) folder i
 
 During a live recording, use the floating selector or press 1 and 2. Press R or Esc to stop, then **Save video**. Some sites block inline previews, but you can still download the file. Browser settings and other protected pages block injection. Use **Freeze** for a still frame and image filters, including on HTTP pages.
 
-In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Click a thumbnail to pick a cutout, or step through the five choices with the on-screen arrows or the left and right arrow keys. Each category remembers your last selection during the session. You can also upload, paste or drop your own photo and use the frame tool to crop it. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
+In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Click a thumbnail to pick a cutout, or step through the five choices with the on-screen arrows or the left and right arrow keys. Each category remembers your last selection during the session. You can also upload, paste or drop a photo or video. Use the frame tool to adjust the crop. Videos loop silently and can be paused. Recordings include the visible frames and Slop effects. Video support depends on the formats your browser can play.
+
+The two tips on page load point to Upload and the browser extension. They advance automatically. Click the arrow to continue or press Escape to skip.
+
+Built-in targets and both throw effects start at 38% quality. Uploaded photos and videos open at 100%. The quality sliders also control the splats and debris.
 
 ## Paper cutouts
 
@@ -51,7 +55,7 @@ Read the [manifest](extension/manifest.json), [service worker](extension/worker.
 
 There are no persistent host permissions, automatically injected content scripts, analytics or remote scripts. The worker fetches bundled images from the extension itself. The overlay listens for shortcuts while active. Live tab capture has audio disabled. The sounds are synthesized on your device. The extension does not request the microphone or camera, save your browsing history, or send captures to a server.
 
-The website serves static assets. Your selected photo and generated clips are processed in the browser. The hosting service receives ordinary website requests. Anything visible on the tab, including private content, may appear in a recording. Review it before sharing.
+The website serves static assets. Your selected files and generated clips are processed in the browser. The hosting service receives ordinary website requests. Anything visible on the tab, including private content, may appear in a recording. Review it before sharing.
 
 ## Check the download
 
@@ -84,4 +88,4 @@ To package the checked-in code without npm, run `python3 scripts/package.py`. Th
 
 Slop! code is available under the [MIT license](LICENSE). Mediabunny 1.66.8 is distributed under [MPL 2.0](extension/Mediabunny-LICENSE.txt) and its [source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is available separately. The joke targets are original AI-generated images.
 
-The site serves DM Sans locally under the [SIL Open Font License](site/dm-sans-OFL.txt).
+The site serves [Open Runde](https://github.com/lauridskern/open-runde) locally under the [SIL Open Font License](site/openrunde-OFL.txt).

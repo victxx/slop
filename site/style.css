@@ -1,7 +1,19 @@
 @font-face {
-  font-family: 'DM Sans';
-  font-weight: 100 1000;
-  src: url(dm-sans.woff2) format('woff2');
+  font-family: 'Open Runde';
+  font-weight: 400;
+  src: url(OpenRunde-Regular.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Runde';
+  font-weight: 500;
+  src: url(OpenRunde-Medium.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Runde';
+  font-weight: 700;
+  src: url(OpenRunde-Bold.woff2) format('woff2');
   font-display: swap;
 }
 :root {
@@ -15,9 +27,9 @@
   --lift: 0 6px 18px #0003;
   --text: 0 1px 3px #000b, 0 2px 9px #0009;
   font:
-    700 15px/1.3 'DM Sans',
+    700 15px/1.3 'Open Runde',
     sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   color: var(--ink);
   background: #19191b;
   accent-color: var(--red);
@@ -921,5 +933,129 @@ dialog video {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+#tour {
+  background: var(--red);
+  color: white;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 13px 13px 17px;
+  border-radius: 14px;
+  box-shadow: 0 6px 15px #8a0c061b;
+  letter-spacing: -0.045em;
+  z-index: 3;
+}
+#tour:before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--pointer);
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%) rotate(45deg);
+  background: inherit;
+  border-radius: 3px;
+  pointer-events: none;
+}
+#tour.above:before {
+  top: auto;
+  bottom: -6px;
+}
+#tour .tipTitle {
+  display: block;
+  font-size: 17px;
+  line-height: 1.2;
+  text-align: left;
+  font-weight: 700;
+}
+#tour .tipTitle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#tour .subtitle {
+  font-size: 14px;
+  font-weight: 500;
+  display: block;
+  margin-top: 3px;
+}
+#tour a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#tourNext {
+  flex: none;
+  align-self: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  color: var(--red);
+  background: white;
+}
+#tourNext svg {
+  width: 18px;
+  height: 18px;
+}
+#tour :focus-visible {
+  outline-color: white;
+}
+#tourNext:hover {
+  color: var(--ink);
+}
+#tour.show {
+  animation: tip-in 0.22s ease-out;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 430px) {
+  #tour {
+    padding: 11px 12px;
+    gap: 12px;
+  }
+  #tour .tipTitle {
+    font-size: 16px;
+  }
+}
+@media (max-width: 385px) {
+  .playingVideo .tools button,
+  .playingVideo .tools #change {
+    width: 26px;
+  }
+}
+@media (max-width: 350px) {
+  .playingVideo #credit {
+    display: none;
+  }
+  .playingVideo #brand h1 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 750px) {
+  .uploadTour #links {
+    visibility: hidden;
+  }
+}
+
+@media (max-height: 670px) and (max-width: 480px) {
+  #extensionTip .tipTitle {
+    display: none;
+  }
+  #tour:has(#extensionTip:not([hidden])) {
+    padding-block: 6px;
+  }
+  #extensionTip .subtitle {
+    margin-top: 0;
   }
 }

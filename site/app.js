@@ -6,7 +6,9 @@ const $ = (id) => document.getElementById(id),
 const screenCanvas = $('scene'),
   ctx = screenCanvas.getContext('2d', { alpha: false });
 let photo = new Image(),
-  demo = photo;
+  demo = photo,
+  videoSource = null,
+  lastVideoTime = -1;
 const sheets = ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((src) => {
   let img = new Image();
   img.src = src;
@@ -79,6 +81,11 @@ function showTarget() {
   const target = targets[activeTarget];
   document.documentElement.classList.toggle('paper', !!target);
   $('crop').hidden = !!target;
+  $('playback').hidden = !videoSource;
+  document.documentElement.classList.toggle('playingVideo', !!videoSource);
+  document.querySelector('label[for="quality"]').textContent = videoSource
+    ? 'Video quality'
+    : 'Photo quality';
   $('pager').hidden = $('cutouts').hidden = !target;
   cutoutButtons.forEach((button, index) => {
     const item = targets[index];
@@ -94,7 +101,8 @@ function showTarget() {
   }
   screenCanvas.setAttribute(
     'aria-label',
-    (target ? 'Paper cutout of ' + target.name : 'Your photo') + '. Click or hold to throw.',
+    (target ? 'Paper cutout of ' + target.name : videoSource ? 'Your video' : 'Your photo') +
+      '. Click or hold to throw.',
   );
   targetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(categories[i] === target?.category)));
 }
@@ -249,7 +257,10 @@ let filterFrame;
 function panel(open) {
   $('panel').hidden = !open;
   $('settings').setAttribute('aria-expanded', open);
-  if (open) $('hint').hidden = true;
+  if (open) {
+    $('hint').hidden = true;
+    if (base) previewPhoto();
+  }
 }
 $('settings').onclick = () => panel($('panel').hidden);
 $('closepanel').onclick = () => panel(false);
@@ -302,7 +313,7 @@ $('resetfx').onclick = () => {
 for (const id of ['quality', 'dither', 'dotSize', 'method', 'grain', 'color']) $(id).oninput = syncFx;
 $('onlyshots').onchange = () => {
   $('note').textContent = $('onlyshots').checked
-    ? 'Videos show only the photo and flying objects.'
+    ? 'Videos show only the background and flying objects.'
     : 'Videos include splats and hide all controls.';
 };
 const dots = tile(1, 1),
@@ -373,8 +384,12 @@ function filterPhoto() {
     previewPhoto();
     return;
   }
-  const fw = (field.width = R(W * factor)),
-    fh = (field.height = R(H * factor));
+  const fw = R(W * factor),
+    fh = R(H * factor);
+  if (field.width !== fw || field.height !== fh) {
+    field.width = fw;
+    field.height = fh;
+  }
   filterCtx.imageSmoothingQuality = 'high';
   filterCtx.drawImage(paper, 0, 0, fw, fh);
   if (amount || saturation !== 1) {
@@ -394,6 +409,7 @@ function filterPhoto() {
   previewPhoto();
 }
 function previewPhoto() {
+  if ($('panel').hidden) return;
   let p = $('photoPreview').getContext('2d'),
     size = Math.min(base.width, base.height);
   p.drawImage(base, (base.width - size) / 2, (base.height - size) / 2, size, size, 0, 0, 100, 100);
@@ -1126,6 +1142,15 @@ function attached(t) {
 }
 function draw(t) {
   if (!ready) return;
+  if (
+    videoSource &&
+    !videoSource.requestVideoFrameCallback &&
+    videoSource.readyState >= 2 &&
+    videoSource.currentTime !== lastVideoTime
+  ) {
+    lastVideoTime = videoSource.currentTime;
+    renderPhoto();
+  }
   if (held !== null && !editing && t - last > 345) launch(mx, my, t);
   shots = shots.filter((s) => {
     if (t < s.t + s.duration) return true;
@@ -1233,7 +1258,7 @@ function icon(id, name = id) {
 }
 icon('sound');
 icon('expand');
-let started, toastId, hintId, prevURL;
+let started, toastId, prevURL;
 function toast(msg) {
   $('toast').textContent = msg;
   $('toast').hidden = false;
@@ -1258,21 +1283,83 @@ function edit(on) {
   $('crop').setAttribute('aria-pressed', on);
   screenCanvas.style.cursor = on ? 'grab' : 'crosshair';
 }
+// Keep the object URL alive while a looping clip can still seek or decode.
+function releaseVideo(video) {
+  if (!video) return;
+  video.pause();
+  URL.revokeObjectURL(video.src);
+  video.removeAttribute('src');
+  video.load();
+}
+function updatePlayback() {
+  if (!videoSource) return;
+  const paused = videoSource.paused;
+  const label = paused ? 'Play video' : 'Pause video';
+  $('playback').title = label;
+  $('playback').setAttribute('aria-label', label);
+  $('playbackIcon').setAttribute('d', paused ? 'M6 3l15 9L6 21z' : 'M5 4h5v16H5zm9 0h5v16h-5z');
+}
+async function playVideo(video) {
+  try {
+    await video.play();
+  } catch {
+    if (video === videoSource) toast('Press Play to start the video.');
+  }
+}
+$('playback').onclick = () => {
+  if (videoSource?.paused) playVideo(videoSource);
+  else videoSource?.pause();
+  updatePlayback();
+};
+function startVideo(video) {
+  lastVideoTime = -1;
+  video.onplay = video.onpause = updatePlayback;
+  updatePlayback();
+  // Decode the background at the clip's frame rate, independently of throws.
+  function frame() {
+    if (video !== videoSource) return;
+    if (ready && video.readyState >= 2) renderPhoto();
+    video.requestVideoFrameCallback(frame);
+  }
+  video.requestVideoFrameCallback?.(frame);
+  playVideo(video);
+}
 async function setTarget(index, file) {
+  dismissTour();
   const request = ++imageRequest;
   requestedTarget = index;
   const url = file ? URL.createObjectURL(file) : targets[index].path;
+  const isVideo = file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name));
+  const img = isVideo ? document.createElement('video') : new Image();
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
+    if (isVideo) {
+      img.loop = img.muted = img.playsInline = true;
+      img.preload = 'auto';
+      await new Promise((resolve, reject) => {
+        img.onloadeddata = resolve;
+        img.onerror = reject;
+        img.src = url;
+      });
+      img.onloadeddata = img.onerror = null;
+      if (!img.videoWidth || !img.videoHeight) throw Error('Missing video track');
+      img.width = img.videoWidth;
+      img.height = img.videoHeight;
+    } else {
+      img.src = url;
+      await img.decode();
+    }
     if (request !== imageRequest) return;
+    releaseVideo(videoSource);
+    videoSource = isVideo ? img : null;
     photo = img;
+    if (videoSource) startVideo(videoSource);
     clearAll();
     focusX = 0.5;
     focusY = 0.5;
     $('zoom').value = 1;
-    $('change').querySelector('span').textContent = file ? 'Change photo' : 'Upload photo';
+    $('change').querySelector('span').textContent = file ? 'Replace' : 'Upload';
+    $('change').title = file ? 'Replace photo or video' : 'Upload a photo or video';
+    $('change').setAttribute('aria-label', $('change').title);
 
     if (file || activeTarget === -1) $('quality').value = file ? 100 : $('quality').defaultValue;
     activeTarget = index;
@@ -1287,10 +1374,15 @@ async function setTarget(index, file) {
   } catch {
     if (request === imageRequest) {
       requestedTarget = activeTarget;
-      toast('Could not load this image. Try another one.');
+      toast(
+        isVideo
+          ? 'Cannot play this video. Try another MP4 or WebM.'
+          : 'Could not load this image. Try another one.',
+      );
     }
   } finally {
-    if (file) URL.revokeObjectURL(url);
+    if (isVideo && videoSource !== img) releaseVideo(img);
+    else if (file && !isVideo) URL.revokeObjectURL(url);
   }
 }
 function cycle(direction) {
@@ -1306,7 +1398,6 @@ window.addEventListener('hashchange', () => setTarget(targetFromLink()));
 function load(file) {
   if (file) setTarget(-1, file);
 }
-$('change').setAttribute('aria-label', 'Upload photo');
 $('change').onclick = () => $('file').click();
 $('file').onchange = (e) => {
   load(e.target.files[0]);
@@ -1452,7 +1543,7 @@ $('record').onclick = () => {
       prevURL = URL.createObjectURL(blob);
       $('save').download = 'Slop-' + Date.now() + (mime.includes('mp4') ? '.mp4' : '.webm');
       $('save').href = prevURL;
-      document.querySelector('video').src = prevURL;
+      $('clip').querySelector('video').src = prevURL;
       $('clip').showModal();
     };
     rec.start(1000);
@@ -1468,7 +1559,7 @@ $('record').onclick = () => {
   }
 };
 $('back').onclick = () => $('clip').close();
-$('clip').onclose = () => document.querySelector('video').pause();
+$('clip').onclose = () => $('clip').querySelector('video').pause();
 
 window.onresize = () => {
   if (!ready) return;
@@ -1493,7 +1584,89 @@ Promise.all([demo.decode(), ...sheets.map((s) => s.decode())])
   })
   .catch(() => toast('Could not load the images. Reload to try again.'));
 if (matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Tap or hold to throw';
-setTimeout(() => ($('hint').hidden = true), 4700);
+// The tour points at the live controls. It never enters the recording canvas.
+const tour = $('tour');
+let tip = 0,
+  tourTimer;
+function placeTip() {
+  if (tour.hidden) return;
+  const anchor = $(tip ? 'extension' : 'change').getBoundingClientRect();
+  const narrow = innerWidth <= 750;
+  const above = tip === 1 && !narrow;
+  const center = anchor.left + anchor.width / 2;
+  const left = clamp(center - (tip ? 0.6 : 0.32) * tour.offsetWidth, 12, innerWidth - tour.offsetWidth - 12);
+  tour.classList.toggle('above', above);
+  tour.style.left = left + 'px';
+  tour.style.setProperty('--pointer', clamp(center - left, 20, tour.offsetWidth - 20) + 'px');
+  const top = above ? anchor.top - tour.offsetHeight - 12 : anchor.bottom + 14;
+  tour.style.top = top + 'px';
+}
+function dismissTour() {
+  clearTimeout(tourTimer);
+  tour.hidden = true;
+  document.documentElement.classList.remove('uploadTour');
+}
+function advanceTip() {
+  if (tip === 1) {
+    dismissTour();
+    $('hint').hidden = false;
+    setTimeout(() => ($('hint').hidden = true), 3000);
+    return;
+  }
+  tip++;
+  showTip();
+}
+function scheduleTip() {
+  clearTimeout(tourTimer);
+  if (!tour.hidden && !document.hidden && !tour.querySelector(':focus-visible')) {
+    tourTimer = setTimeout(advanceTip, 5000);
+  }
+}
+function showTip() {
+  $('uploadTip').hidden = tip !== 0;
+  $('extensionTip').hidden = tip !== 1;
+  document.documentElement.classList.toggle('uploadTour', tip === 0);
+  if (tip === 1) {
+    $('tourNext').setAttribute('aria-label', 'Finish tour');
+    $('tipIcon').setAttribute('d', 'M9 16.2 4.8 12 3 13.8l6 6L21 7.8 19.2 6z');
+  }
+  tour.hidden = false;
+  tour.classList.remove('show');
+  placeTip();
+  tour.classList.add('show');
+  scheduleTip();
+}
+$('tourNext').onclick = advanceTip;
+for (const [action, control] of [
+  ['tourUpload', 'change'],
+  ['tourDownload', 'extension'],
+]) {
+  $(action).onclick = () => {
+    dismissTour();
+    $(control).click();
+  };
+}
+tour.addEventListener('focusin', () => clearTimeout(tourTimer));
+tour.addEventListener('focusout', () => requestAnimationFrame(scheduleTip));
+document.addEventListener('visibilitychange', scheduleTip);
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!tour.hidden && !tour.contains(e.target)) dismissTour();
+  },
+  true,
+);
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (tour.hidden || e.key === 'Tab' || e.shiftKey) return;
+    if (e.key === 'Escape' || !tour.contains(e.target) || /^[12cmfr]$/i.test(e.key)) dismissTour();
+  },
+  true,
+);
+window.addEventListener('resize', placeTip);
+document.fonts.ready.then(placeTip);
+showTip();
 
 const install = $('install'),
   preview = install.querySelector('video');

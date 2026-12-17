@@ -16,7 +16,7 @@ files = sorted(shared + [
     "Mediabunny-LICENSE.txt", "LICENSE.txt", "icon16.png", "icon32.png", "icon48.png"
 ])
 pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
-         "dm-sans.woff2", "dm-sans-OFL.txt"]
+         "OpenRunde-Regular.woff2", "OpenRunde-Medium.woff2", "OpenRunde-Bold.woff2", "openrunde-OFL.txt"]
 cutouts = ["sbf", "holmes", "kwon", "javice", "mashinsky",
            "strawberry", "banana", "pear", "orange", "pineapple"]
 pages += [f"{name}{suffix}.webp" for name in cutouts for suffix in ("", "-thumb")]
