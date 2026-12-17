@@ -33,6 +33,17 @@ The two tips on page load point to Upload and the browser extension. They advanc
 
 Built-in targets and both throw effects start at 38% quality. Uploaded photos and videos open at 100%. The quality sliders also control the splats and debris.
 
+## Browse on the website
+
+Click **Browse** (the magnifying glass on smaller screens) to search or paste an HTTPS link. No installation is required.
+
+- **News** searches Hacker News through Algolia. **People** searches Wikipedia. Click a result to throw at its headline or portrait, or use **Read page** to explore the source. When available, **Photo** links to image credits and licensing.
+- **Posts on X** opens a search on X. Paste a public post link in Slop to show the post.
+- **Browse** lets you scroll and follow links on sites that allow embedding. **Throw** puts the tomatoes and snowballs on top. Going back to Browse clears the splats.
+- For blocked pages or recording a live site, open the original in another tab, then choose **Share tab** in Slop on a supported desktop browser. Interact with the original tab and come back to Slop to throw. Use **Record** to start a clip and **Stop sharing** to disconnect.
+
+Search requests go directly to the selected provider when submitted. Linked pages, embeds and thumbnails load from their hosts. Slop processes shared tab video locally without capturing tab audio or the microphone. Only share a tab you are comfortable showing in your clip.
+
 ## Paper cutouts
 
 Each of the ten cutouts is a static AI-generated illustration. The Founders portraits take inspiration from newspaper clippings. The U.S. Department of Justice documents each case below.

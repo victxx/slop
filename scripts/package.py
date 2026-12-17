@@ -15,7 +15,7 @@ files = sorted(shared + [
     "manifest.json", "worker.js", "overlay.js", "recorder.js", "README.txt",
     "Mediabunny-LICENSE.txt", "LICENSE.txt", "icon16.png", "icon32.png", "icon48.png"
 ])
-pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
+pages = ["app.js", "browse.js", "index.html", "style.css", "Slop-on-page.mp4",
          "OpenRunde-Regular.woff2", "OpenRunde-Medium.woff2", "OpenRunde-Bold.woff2", "openrunde-OFL.txt"]
 cutouts = ["sbf", "holmes", "kwon", "javice", "mashinsky",
            "strawberry", "banana", "pear", "orange", "pineapple"]

@@ -4,10 +4,12 @@ const $ = (id) => document.getElementById(id),
   R = Math.round,
   clamp = (v, l, h) => Math.max(l, Math.min(v, h));
 const screenCanvas = $('scene'),
-  ctx = screenCanvas.getContext('2d', { alpha: false });
+  ctx = screenCanvas.getContext('2d');
 let photo = new Image(),
   demo = photo,
   videoSource = null,
+  story = null,
+  frameOpen = false,
   lastVideoTime = -1;
 const sheets = ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((src) => {
   let img = new Image();
@@ -50,7 +52,8 @@ function targetFromLink() {
     targets.findIndex((t) => t.id === slug),
   );
 }
-let activeTarget = targetFromLink(),
+const initialTarget = targetFromLink();
+let activeTarget = initialTarget,
   requestedTarget = activeTarget,
   imageRequest = 0;
 photo.src = targets[activeTarget].path;
@@ -79,10 +82,18 @@ const cutoutButtons = targets.map((item, index) => {
 });
 function showTarget() {
   const target = targets[activeTarget];
-  document.documentElement.classList.toggle('paper', !!target);
-  $('crop').hidden = !!target;
-  $('playback').hidden = !videoSource;
-  document.documentElement.classList.toggle('playingVideo', !!videoSource);
+  const shared = !!videoSource?.srcObject;
+  document.documentElement.classList.toggle('paper', !!target || !!story);
+  document.documentElement.classList.toggle('webSource', shared || !!story);
+  $('sourceTools').hidden = !(shared || story);
+  $('stopShare').hidden = !shared;
+  $('readPage').hidden = $('openSourcePage').hidden = !story;
+  if (story) $('openSourcePage').href = story.url.href;
+  $('photoSource').hidden = !story?.credits;
+  if (story?.credits) $('photoSource').href = story.credits;
+  $('crop').hidden = !!target || !!story;
+  $('playback').hidden = !videoSource || shared;
+  document.documentElement.classList.toggle('playingVideo', !!videoSource && !shared);
   document.querySelector('label[for="quality"]').textContent = videoSource
     ? 'Video quality'
     : 'Photo quality';
@@ -101,7 +112,8 @@ function showTarget() {
   }
   screenCanvas.setAttribute(
     'aria-label',
-    (target ? 'Paper cutout of ' + target.name : videoSource ? 'Your video' : 'Your photo') +
+    (story?.title ||
+      (target ? 'Paper cutout of ' + target.name : videoSource ? 'Your video' : 'Your photo')) +
       '. Click or hold to throw.',
   );
   targetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(categories[i] === target?.category)));
@@ -216,7 +228,7 @@ function paperTexture() {
 }
 const stock = paperTexture();
 function renderPhoto() {
-  const cutout = activeTarget >= 0;
+  const cutout = activeTarget >= 0 || !!story;
   paperCtx.fillStyle = cutout ? stock : '#252423';
   paperCtx.fillRect(0, 0, W, H);
   paperCtx.imageSmoothingQuality = 'high';
@@ -230,7 +242,7 @@ function renderPhoto() {
     const bottom = Math.max(0.16, bottomInset / innerHeight) * H;
     const availableHeight = Math.max(0.22 * H, H - top - bottom);
     const fit = Math.min((0.916 * W) / photo.width, availableHeight / photo.height);
-    scale = 0.75 * fit;
+    scale = (story ? 1 : 0.75) * fit;
     ox = (W - photo.width * scale) / 2;
     oy = top + (H - top - bottom - photo.height * scale) / 2;
     paperCtx.save();
@@ -240,11 +252,12 @@ function renderPhoto() {
     paperCtx.drawImage(photo, ox, oy, photo.width * scale, photo.height * scale);
     paperCtx.restore();
   } else {
-    scale = Math.max(W / photo.width, H / photo.height) * Number($('zoom').value);
+    const fit = videoSource?.srcObject ? Math.min : Math.max;
+    scale = fit(W / photo.width, H / photo.height) * Number($('zoom').value);
     const w = photo.width * scale,
       h = photo.height * scale;
-    ox = clamp(W / 2 - focusX * w, W - w, 0);
-    oy = clamp(H / 2 - focusY * h, H - h, 0);
+    ox = w < W ? (W - w) / 2 : clamp(W / 2 - focusX * w, W - w, 0);
+    oy = h < H ? (H - h) / 2 : clamp(H / 2 - focusY * h, H - h, 0);
     focusX = (W / 2 - ox) / w;
     focusY = (H / 2 - oy) / h;
     paperCtx.drawImage(photo, ox, oy, w, h);
@@ -302,7 +315,7 @@ $('resetfx').onclick = () => {
     $(qualityIDs[k]).value = $(qualityIDs[k]).defaultValue;
     updateProjectile(k);
   }
-  $('quality').value = activeTarget === -1 ? 100 : $('quality').defaultValue;
+  $('quality').value = activeTarget < 0 ? 100 : $('quality').defaultValue;
   $('dither').value = 0;
   $('dotSize').value = 4;
   $('method').value = 'ordered';
@@ -1112,8 +1125,13 @@ function drawProjectile(g, s, t, ratio) {
 }
 
 function attached(t) {
-  // Printed cutouts stay fixed on the sheet. Only uploaded photos shake.
-  if (activeTarget >= 0 || cleanTake()) {
+  // A cross-origin page stays behind the transparent effects canvas.
+  if (frameOpen) {
+    g.clearRect(0, 0, W, H);
+    drawPacks(splats, t, drawMark);
+    return;
+  }
+  if (activeTarget >= 0 || story || videoSource?.srcObject || cleanTake()) {
     g.drawImage(base, 0, 0, W, H);
     if (!cleanTake()) drawPacks(splats, t, drawMark);
     return;
@@ -1287,7 +1305,10 @@ function edit(on) {
 function releaseVideo(video) {
   if (!video) return;
   video.pause();
-  URL.revokeObjectURL(video.src);
+  if (video.srcObject) {
+    for (const track of video.srcObject.getTracks()) track.stop();
+    video.srcObject = null;
+  } else URL.revokeObjectURL(video.src);
   video.removeAttribute('src');
   video.load();
 }
@@ -1324,13 +1345,21 @@ function startVideo(video) {
   video.requestVideoFrameCallback?.(frame);
   playVideo(video);
 }
-async function setTarget(index, file) {
+async function setTarget(index, file, card = null) {
   dismissTour();
   const request = ++imageRequest;
   requestedTarget = index;
-  const url = file ? URL.createObjectURL(file) : targets[index].path;
-  const isVideo = file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name));
-  const img = isVideo ? document.createElement('video') : new Image();
+  const shared = typeof MediaStream !== 'undefined' && file instanceof MediaStream;
+  const url = shared || card ? null : file ? URL.createObjectURL(file) : targets[index].path;
+  const isVideo =
+    shared || (file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name)));
+  const img = card
+    ? card.canvas
+    : isVideo
+      ? document.createElement('video')
+      : index === initialTarget
+        ? demo
+        : new Image();
   try {
     if (isVideo) {
       img.loop = img.muted = img.playsInline = true;
@@ -1338,18 +1367,37 @@ async function setTarget(index, file) {
       await new Promise((resolve, reject) => {
         img.onloadeddata = resolve;
         img.onerror = reject;
-        img.src = url;
+        if (shared) {
+          file.getVideoTracks()[0].onended = reject;
+          img.autoplay = true;
+          img.srcObject = file;
+        } else img.src = url;
       });
       img.onloadeddata = img.onerror = null;
       if (!img.videoWidth || !img.videoHeight) throw Error('Missing video track');
       img.width = img.videoWidth;
       img.height = img.videoHeight;
-    } else {
+      if (shared) {
+        const track = file.getVideoTracks()[0];
+        if (track.readyState === 'ended') throw Error('Sharing ended');
+        track.onended = () => {
+          if (videoSource === img) stopSharing();
+        };
+        img.onresize = () => {
+          if (videoSource !== img || !img.videoWidth) return;
+          img.width = img.videoWidth;
+          img.height = img.videoHeight;
+          renderPhoto();
+        };
+      }
+    } else if (!card && img !== demo) {
       img.src = url;
       await img.decode();
     }
     if (request !== imageRequest) return;
+    if (frameOpen) closePage();
     releaseVideo(videoSource);
+    story = card;
     videoSource = isVideo ? img : null;
     photo = img;
     if (videoSource) startVideo(videoSource);
@@ -1361,7 +1409,7 @@ async function setTarget(index, file) {
     $('change').title = file ? 'Replace photo or video' : 'Upload a photo or video';
     $('change').setAttribute('aria-label', $('change').title);
 
-    if (file || activeTarget === -1) $('quality').value = file ? 100 : $('quality').defaultValue;
+    if (file || card || activeTarget < 0) $('quality').value = file || card ? 100 : $('quality').defaultValue;
     activeTarget = index;
     showTarget();
     const slug = index > 0 ? '#' + targets[index].id : '';
@@ -1375,9 +1423,11 @@ async function setTarget(index, file) {
     if (request === imageRequest) {
       requestedTarget = activeTarget;
       toast(
-        isVideo
-          ? 'Cannot play this video. Try another MP4 or WebM.'
-          : 'Could not load this image. Try another one.',
+        shared
+          ? 'Tab sharing ended.'
+          : isVideo
+            ? 'Cannot play this video. Try another MP4 or WebM.'
+            : 'Could not load this image. Try another one.',
       );
     }
   } finally {
@@ -1415,7 +1465,7 @@ window.ondrop = (e) => {
   $('drop').hidden = true;
   load(e.dataTransfer.files[0]);
 };
-window.onpaste = (e) => load(e.clipboardData.files[0]);
+window.onpaste = (e) => !$('browserDialog').open && load(e.clipboardData.files[0]);
 $('crop').onclick = () => edit(!editing);
 $('done').onclick = () => edit(false);
 $('zoom').oninput = renderPhoto;
@@ -1474,7 +1524,11 @@ screenCanvas.onpointercancel =
     };
 window.onblur = () => (held = null);
 window.onkeydown = (e) => {
-  if (e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'SELECT' || $('browserDialog').open) return;
+  if (frameOpen) {
+    if (e.key === 'Escape') closePage();
+    if (e.key.startsWith('Arrow')) return;
+  }
   if (e.target.type === 'range' && /^[12]$/.test(e.key)) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('install').open || $('clip').open) return;
   if (!editing && e.target.type !== 'range' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
@@ -1504,6 +1558,7 @@ function resetRecorder() {
   $('record').disabled = false;
 }
 $('record').onclick = () => {
+  if (frameOpen) return toast('To record a web page, open the original and share its tab.');
   if (rec) {
     if (rec.state !== 'recording' || $('record').disabled) return;
     $('record').disabled = true;

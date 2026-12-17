@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/recorder.cjs && python3 scripts/package.py",
-    "test": "node --check extension/overlay.js && node --check extension/worker.js && node --check site/app.js && python3 scripts/package.py --verify"
+    "test": "node --check extension/overlay.js && node --check extension/worker.js && node --check site/app.js && node --check site/browse.js && python3 scripts/package.py --verify"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

@@ -15,6 +15,7 @@
   </head>
   <body>
     <main>
+      <div id="frameHost" hidden></div>
       <canvas hidden id="scene" aria-label="Click or hold to throw"></canvas>
       <header>
         <div id="brand">
@@ -23,7 +24,19 @@
             >Made by <b>victorxva</b></a
           >
         </div>
-        <div class="tools" role="group" aria-label="Media and playback">
+        <div class="tools" role="group" aria-label="Browse, upload and playback">
+          <button
+            id="browse"
+            title="Search or open a link"
+            aria-label="Browse the web"
+            aria-haspopup="dialog"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.5" />
+              <path d="m16 16 6 6" />
+            </svg>
+            <span>Browse</span>
+          </button>
           <button id="change" title="Upload a photo or video" aria-label="Upload a photo or video">
             <svg viewBox="0 0 24 24">
               <path
@@ -151,6 +164,32 @@
       </aside>
       <div id="hint" hidden>Click to throw. Hold to keep throwing.</div>
       <div hidden role="status" id="toast"></div>
+      <div id="sourceTools" hidden>
+        <button id="readPage">Read page</button>
+        <a id="openSourcePage" target="_blank" rel="noopener noreferrer">Original ↗</a>
+        <a id="photoSource" target="_blank" rel="noopener noreferrer" title="Photo credits and license"
+          >Photo ↗</a
+        >
+        <button id="stopShare">Stop sharing</button>
+      </div>
+      <nav id="webTools" hidden aria-label="Web page controls">
+        <button id="findAgain" title="Search or paste a link" aria-label="Search again">Search</button>
+        <a
+          id="originalPage"
+          title="Open original link in another tab"
+          target="_blank"
+          rel="noopener noreferrer"
+        ></a>
+        <div id="webMode">
+          <button id="navigateMode" aria-pressed="false">Browse</button>
+          <button id="throwMode" aria-pressed="true">Throw</button>
+        </div>
+        <button id="clearPage" title="Clear splats (C)">Clear</button>
+        <button id="shareInstead" title="Show a tab in Slop to record it">
+          Share tab<span> to record</span>
+        </button>
+        <button id="exitPage" aria-label="Close web page" title="Close web page (Esc)">×</button>
+      </nav>
       <nav id="targets" aria-label="Choose a cutout">
         <div class="targetControls">
           <div id="categories"></div>
@@ -212,6 +251,42 @@
       </footer>
       <div id="drop" hidden>Drop a photo or video here</div>
     </main>
+    <dialog id="browserDialog" aria-labelledby="browseTitle">
+      <div class="browserTitle">
+        <h2 id="browseTitle">Browse</h2>
+        <button id="closeBrowse" aria-label="Close browser">×</button>
+      </div>
+      <form id="lookup">
+        <input
+          id="query"
+          type="search"
+          aria-label="Search or paste a link"
+          placeholder="Search or paste a link"
+          maxlength="2048"
+          autocomplete="off"
+          required
+          autofocus
+        />
+        <button type="submit" class="white" id="go">Go</button>
+      </form>
+      <div id="searchTypes" role="group" aria-label="Search in">
+        <button data-type="news" aria-pressed="true">News</button>
+        <button data-type="people" aria-pressed="false">People</button>
+        <button data-type="x" aria-pressed="false">Posts on X</button>
+      </div>
+      <p id="queryStatus" role="status"></p>
+      <div id="searchResults"></div>
+      <a id="externalSearch" target="_blank" rel="noopener noreferrer" hidden></a>
+      <div class="shareOption">
+        <section>
+          <strong>Use another tab</strong>
+          <p id="shareNote">
+            Open a page, then share its tab to throw and record here. Only share content you want visible.
+          </p>
+        </section>
+        <button id="shareTab" class="white">Share tab</button>
+      </div>
+    </dialog>
     <dialog id="clip">
       <h2>Your video</h2>
       <video playsinline controls></video>
@@ -261,5 +336,6 @@
       </p>
     </dialog>
     <script src="app.js"></script>
+    <script src="browse.js"></script>
   </body>
 </html>
