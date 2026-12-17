@@ -27,7 +27,7 @@ To install directly from a checkout, select the [extension](extension/) folder i
 
 During a live recording, use the floating selector or press 1 and 2. Press R or Esc to stop, then **Save video**. Some sites block inline previews, but you can still download the file. Browser settings and other protected pages block injection. Use **Freeze** for a still frame and image filters, including on HTTP pages.
 
-In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Use the on-screen arrows or the left and right arrow keys to step through the five individual cutouts in that category. Each category remembers your last selection during the session. You can also upload, paste or drop your own photo and use the frame tool to crop it. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
+In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Click a thumbnail to pick a cutout, or step through the five choices with the on-screen arrows or the left and right arrow keys. Each category remembers your last selection during the session. You can also upload, paste or drop your own photo and use the frame tool to crop it. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
 
 ## Paper cutouts
 
@@ -60,7 +60,7 @@ Download [SHA256SUMS](https://github.com/victxx/slop/releases/latest/download/SH
 A matching digest confirms the file matches the release. You can also compare the unpacked files with the tagged source.
 
 ```sh
-git clone --branch v2.3.0 https://github.com/victxx/slop.git
+git clone --branch v2.4.0 https://github.com/victxx/slop.git
 unzip Slop-extension.zip -d check
 diff -r slop/extension check/Slop
 ```

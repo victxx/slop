@@ -125,22 +125,25 @@
       <div id="hint">Click to throw. Hold to keep throwing.</div>
       <div hidden role="status" id="toast"></div>
       <nav id="targets" aria-label="Choose a cutout">
-        <div id="pager">
-          <button id="previous" title="Previous cutout (←)" aria-label="Previous cutout">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 10.5H8L14 4.5 12 2.5 2.5 12 12 21.5 14 19.5 8 13.5H21z" />
-            </svg>
-          </button>
-          <div aria-live="polite" aria-atomic="true">
-            <span id="targetName"></span> <span id="position"></span>
+        <div class="targetControls">
+          <div id="categories"></div>
+          <div id="pager">
+            <button id="previous" title="Previous cutout (←)" aria-label="Previous cutout">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 10.5H8L14 4.5 12 2.5 2.5 12 12 21.5 14 19.5 8 13.5H21z" />
+              </svg>
+            </button>
+            <button id="next" title="Next cutout (→)" aria-label="Next cutout">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10.5H16L10 4.5 12 2.5 21.5 12 12 21.5 10 19.5 16 13.5H3z" />
+              </svg>
+            </button>
           </div>
-          <button id="next" title="Next cutout (→)" aria-label="Next cutout">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 10.5H16L10 4.5 12 2.5 21.5 12 12 21.5 10 19.5 16 13.5H3z" />
-            </svg>
-          </button>
         </div>
-        <div id="categories"></div>
+        <div id="cutouts" role="group" aria-label="Cutouts"></div>
+        <div class="srOnly" aria-live="polite" aria-atomic="true">
+          <span id="targetName"></span> <span id="position"></span>
+        </div>
       </nav>
       <footer id="bar" aria-label="Throwing items">
         <button id="ice" aria-pressed="true" title="Snowball (1)">
@@ -216,14 +219,18 @@
         <li>Open a website and click the Slop! toolbar icon.</li>
       </ol>
       <p class="local">
+        <b>Updating?</b> Replace the contents of your existing Slop folder, click <b>Reload</b> in the
+        extensions manager and refresh the tab.
+      </p>
+      <p class="local">
         The extension runs when you click it. Photos and recordings stay on your device. It records the
         visible tab and Slop sounds, with no microphone or site audio.
       </p>
       <p>
-        <a href="https://github.com/victxx/slop/tree/v2.3.0" target="_blank" rel="noopener noreferrer"
+        <a href="https://github.com/victxx/slop/tree/v2.4.0" target="_blank" rel="noopener noreferrer"
           >Source & permissions</a
         >
-        &nbsp;·&nbsp; <a href="/SHA256SUMS" download>SHA-256</a> &nbsp;·&nbsp; v2.3.0
+        &nbsp;·&nbsp; <a href="/SHA256SUMS" download>SHA-256</a> &nbsp;·&nbsp; v2.4.0
       </p>
     </dialog>
     <script src="app.js"></script>

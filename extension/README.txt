@@ -1,9 +1,9 @@
-Slop! 2.3 — play on the current page
+Slop! 2.4 — play on the current page
 Made by victorxva
 
 If you already loaded this folder, open the extensions manager and click Reload on Slop!
 Refresh any website that still has the old overlay open.
-If the browser asks for the new permissions, review them and enable Slop! to use the overlay.
+Version 2.4 uses the same permissions as 2.3.
 For a fresh install, extract the ZIP, enable Developer mode, click Load unpacked,
 and choose the Slop folder containing manifest.json.
 
@@ -50,6 +50,6 @@ License 2.0. See Mediabunny-LICENSE.txt. The unmodified library source is at
 https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
 
 Source and privacy notes
-https://github.com/victxx/slop/tree/v2.3.0
+https://github.com/victxx/slop/tree/v2.4.0
 No analytics or external servers are needed to play. Recordings can include
 private details on your screen. Check the preview before sharing.

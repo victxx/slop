@@ -1,9 +1,9 @@
 'use strict';
 const title = 'Toggle Slop! on this page';
 const badges = {
-  ready: ['ON', '#1c754c', title],
+  ready: ['ON', '#19191b', title],
   idle: ['', '#222222', title],
-  rec: ['REC', '#ca2424', 'Stop Slop! recording'],
+  rec: ['REC', '#d52219', 'Stop Slop! recording'],
   blocked: [
     '!',
     '#ae411e',

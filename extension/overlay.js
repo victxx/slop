@@ -13,7 +13,6 @@
     hidden = false,
     passing = false,
     frozen = false,
-    hideHint = 0,
     stopping = false;
   const originalFocus = document.activeElement,
     controller = new AbortController();
@@ -26,180 +25,628 @@
     'all:initial!important;display:block!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;isolation:isolate!important;visibility:visible!important;opacity:1!important;transform:none!important;direction:ltr!important;color-scheme:normal!important';
   const style = new CSSStyleSheet();
   style.replaceSync(String.raw`
-*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
-
-#scene,main,#drop{position:fixed;inset:0;width:100%;height:100%}#scene{cursor:crosshair;touch-action:none}
-header,footer,#hint,#toast{position:fixed;display:flex;align-items:center}
-header{top:max(env(safe-area-inset-top),24px);left:2.4vw;right:2.4vw;gap:10px;pointer-events:none}
-header button{pointer-events:auto}
-#logo{margin-right:auto;letter-spacing:-.08em;font:italic 1000 43px/.96 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-3px;transform:rotate(-6deg) skewX(-5deg);filter:drop-shadow(0 2px 3px #0003);-webkit-text-stroke:1px}
-button,a,footer,#hint,#toast{border-radius:8px;border:0;background:#fffaf0;color:#221c18}
-button,a{font:inherit;letter-spacing:-.025em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 19px;height:46px;transition:background .15s,transform .15s;text-decoration:none;white-space:nowrap;touch-action:manipulation}
-button:hover,a:hover{background:#e8e2d7}
-button:active,a:active{transform:scale(.94)}
-button:focus-visible,a:focus-visible{outline:3px solid #67ccff;outline-offset:3px}
-svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
-.round{padding:0;width:46px;flex-shrink:0}
-.white,.white:hover,[aria-pressed=true],[aria-pressed=true]:hover{background:#ffe637;color:#221c18}
-#record{min-width:110px;font-variant-numeric:tabular-nums}
-#dot{width:13px;height:13px;background:#ff473a;border-radius:50%}#record.on{background:#e43123}#record.on #dot{background:white;border-radius:3px}
-footer{bottom:max(28px,calc(10px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);gap:4px;padding:7px}
-footer button{border:0;box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:16px;height:52px;padding:0 20px 0 12px}
-footer button:not([aria-pressed=true]):hover{background:#e8e2d7}
-footer canvas{width:40px;height:40px;filter:drop-shadow(1px 2px 3px #0003)}
-#clear{margin-right:3px}i{height:25px;border-left:1px solid #fff4;margin:0 5px}
-#hint,#toast{bottom:calc(112px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:13px;font-weight:500;max-width:96vw;padding:10px 16px;pointer-events:none;white-space:nowrap;background:#14131299}
-#toast{bottom:unset;top:18%;max-width:90vw;white-space:normal;text-align:center}
-#drop{background:#151312be;outline:2px dashed white;outline-offset:-20px;display:grid;place-items:center;pointer-events:none;font-size:26px}
-#edit{padding-left:20px;gap:13px}#edit button{padding:0 19px}input{accent-color:white;width:min(28vw,170px)}
-dialog{background:#171717;color:white;text-align:center;font-size:21px;padding:22px;border-radius:24px;border:1px solid #fff3;max-width:min(95vw,720px);box-shadow:0 12px 80px #0005}
-dialog::backdrop{background:#0009}video{display:block;width:100%;max-height:58vh;background:black;border-radius:10px;margin:16px auto}dialog div{display:flex;gap:12px;justify-content:center;font-size:16px}
-[hidden]{display:none!important}
-@media(max-width:720px),(max-height:500px){
-header{gap:6px;top:max(14px,env(safe-area-inset-top));left:12px;right:12px}#logo{font-size:30px;letter-spacing:-2px}header button{height:40px;font-size:14px;padding:0 13px;gap:6px}
-header .round{width:40px}#record{min-width:86px}#dot{width:11px;height:11px}
-footer{padding:5px;bottom:max(16px,env(safe-area-inset-bottom))}footer button{gap:4px;font-size:15px;height:46px;padding:0 12px 0 6px}footer canvas{width:35px;height:35px}footer .round{width:37px}i{margin:0 2px}
-#hint{bottom:calc(88px + env(safe-area-inset-bottom))}#edit{font-size:13px;gap:8px;white-space:nowrap}#edit button{padding:0 14px}
-}
-@media(max-width:580px){#expand{display:none}#change svg{display:none}}
-@media(max-width:430px){#logo{display:none}header{justify-content:center}#change{margin-right:auto}}@media(max-width:360px){header button{padding:0 10px}header{gap:4px}#change{margin-right:0}footer button{font-size:14px}footer canvas{width:31px;height:31px}}
-#panel{position:fixed;top:max(calc(env(safe-area-inset-top) + 56px),82px);right:2.4vw;width:min(324px,94vw);max-height:calc(100dvh - 106px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;color:#fff;background:#151515ed;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #fff3;box-shadow:0 12px 40px #0004;border-radius:22px;z-index:5;padding:16px 19px;font-size:14px;letter-spacing:-.02em;scrollbar-width:thin}
-#panel .line,.control{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#panel .line{min-height:36px}
-#panel .line:first-child{margin-bottom:8px}
-#panel strong{font-size:18px;letter-spacing:-.5px}
-#panel button,#panel select{background:#ffffff16;border:1px solid #fff2;box-shadow:none;padding:0 14px;font-size:13px;font-weight:600;height:34px}
-#panel button:hover{background:#ffffff30}
-#panel select{font-family:inherit;color:white;border-radius:11px;width:104px;cursor:pointer;color-scheme:dark;padding:0 8px}
-#panel .round{padding:0;width:32px;height:32px}
-#panel .round svg{width:16px}#panel label{cursor:pointer}
-#panel .actions{margin-top:12px}
-#panel .actions button{flex:1}
-
-.control{margin:18px 0 10px}
-.control output{color:#d2d2d2;font-size:13px;font-variant-numeric:tabular-nums;font-weight:500}
-.control input{width:100%;margin:1px 0 0;height:18px;cursor:pointer}
-#panel input[type=checkbox]{appearance:none;cursor:pointer;border-radius:20px;margin:0;background:#ffffff35;padding:3px;width:37px;height:22px;transition:background .15s}
-#panel input[type=checkbox]:before{display:block;content:'';border-radius:50%;background:white;width:16px;height:16px;transition:transform .15s}
-#panel input[type=checkbox]:checked{background:#ff713d}
-#panel input[type=checkbox]:checked:before{transform:translateX(15px)}
-.videoopt{border-top:1px solid #fff2;margin-top:16px;padding-top:10px}
-.videoopt p{font-weight:400;font-size:12px;line-height:1.35;color:#ddd;margin:0}
-#settings[aria-expanded=true]{background:white;color:black}
-@media(max-width:850px){#settings{padding:0;width:46px}#settings span{display:none}}
-@media(max-width:720px),(max-height:500px){#settings{width:40px}#panel{top:max(62px,calc(env(safe-area-inset-top) + 48px));max-height:calc(100dvh - 80px - env(safe-area-inset-top))}}
-@media(max-width:550px){#logo{display:none}header{justify-content:center}#change{margin-right:auto}#panel{right:3vw}}
-@media(max-width:378px){#change span{display:none}#change svg{display:block}#change{width:40px;padding:0}header{gap:4px}}
-#panel{width:min(346px,94vw);padding:14px 19px 16px}
-#panel .line:first-child{margin-bottom:13px}
-#qualityGroup{display:grid;gap:14px;padding:3px 0 17px;border-bottom:1px solid #fff3}
-.qualityRow{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:5px 12px}
-.qualityRow canvas{grid-row:span 2;width:44px;height:44px}
-#photoPreview{border-radius:11px;border:1px solid #ffffff42;object-fit:cover;width:40px;height:40px;margin-left:2px}
-.qualityRow input{width:100%;margin:0;cursor:pointer;grid-column:2/4;height:18px}
-.qualityRow output{font-size:13px;color:#ddd;font-variant-numeric:tabular-nums}
-.control{margin:14px 0 8px;gap:5px}
-#panel .actions{margin-top:8px}.videoopt{margin-top:14px}
-#panel input[type=range]{touch-action:pan-y}
-@media(max-width:415px){#change{padding:0 10px}#bar button{font-size:14px;padding-right:9px}#bar{gap:1px}#bar .round{padding:0}#bar canvas{width:32px;height:32px}}
-@media(max-width:340px){#bar button{font-size:13px}#bar canvas{width:28px;height:28px}}
-@media(max-width:550px){#change{margin-right:auto}}
-@media(max-height:700px){#panel .line:first-child{margin-bottom:5px}#qualityGroup{gap:9px;padding-bottom:9px}.control{margin:8px 0;gap:2px}#panel .actions,.videoopt{margin-top:5px}}
-#clear{color:#221c18;min-width:36px}#clear svg{display:block;flex-shrink:0}
-@media(min-height:701px) and (max-height:765px){
-#panel .control{margin:8px 0 6px}#qualityGroup{gap:10px;padding-bottom:12px}
-#panel .actions{margin-top:7px}#pattern{margin-bottom:8px}#panel .line:first-child{margin-bottom:9px}
-}
-#pattern{margin-bottom:14px}#panel #method{width:128px}#pattern .control{margin-top:7px}#panel #resetfx{background:#ffffff20}#panel #resetfx:hover{background:#ffffff3d}
-@media(min-height:701px){#panel .control{margin:11px 0 7px;gap:4px}#panel .actions{margin-top:12px}}
-#packNote{font-size:12px;line-height:1.35;color:#ddd;font-weight:400}#qualityGroup{gap:10px;padding-bottom:11px}@media(max-height:760px){#packNote{font-size:11.5px}#qualityGroup{gap:7px}#panel .control{margin:7px 0 5px}#panel .line:first-child{margin-bottom:6px}#panel .videoopt{margin-top:7px;padding-top:6px}}
-:host{all:initial;direction:ltr;color-scheme:light}
-#shell{font:600 14px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;pointer-events:none;position:fixed;inset:0;color:white;background:transparent;overflow:hidden;text-align:left;letter-spacing:normal}
-#scene,#panel,footer,dialog{pointer-events:auto}
-#scene{touch-action:pan-y;outline:none}
-#shell.frozen #scene{touch-action:none}
-#shell.browse #scene,#shell.snapshot #scene{pointer-events:none}
-#shell.snapshot{visibility:hidden}
-#shell.clean :is(header,footer,#panel,#hint,#toast){display:none!important}
-#shell.clean #scene{cursor:none}
-#shell.browse header,#shell.browse footer{opacity:.55}
-header{top:12px;right:12px;left:auto;gap:7px;z-index:3;background:#fffaf0;padding:4px;border-radius:11px;box-shadow:0 6px 18px #24130836}
-#record{background:#d52219;color:white}
-#record:hover{background:#ad1510}
-#record.on{background:#221c18}
-#record #dot{background:white}
-#record.on #dot{background:#ff5344}
-#settings[aria-expanded=true]{background:#ffe637}
-#bar{background:#fffaf0;border-radius:12px}
-#bar i{display:none}
-header button{height:40px;padding:0 15px;font-size:14px}
-header .round{height:40px;width:40px;padding:0}
-#record{min-width:0}
-#settings{width:40px;padding:0}
-#panel{right:16px;top:66px;max-height:calc(100dvh - 82px)}
-#freezeTip{font-weight:400;font-size:13px;line-height:1.45;color:#eee;margin:12px 0}
-#freezeTip button{width:100%;margin-top:10px}
-#hint{font:500 13px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;white-space:normal;width:max-content;text-align:center;padding:9px 16px;bottom:100px;background:#221c18;color:#fffaf0}
-#toast{background:#221c18;color:white;font-size:14px;line-height:1.35}
-#bar{bottom:20px;box-shadow:0 3px 20px #0003}
-#bar button{height:45px;font-size:15px}
-#bar canvas{width:36px;height:36px}
-dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:auto}
-#clip a,#clip button{font-size:14px}
-@media(max-width:540px){#freezeLabel, #recLabel{display:none}header button{width:40px;padding:0}#bar{bottom:10px}#bar button{font-size:14px;padding:0 9px}#bar canvas{width:30px;height:30px}#bar .round{padding:0}}
-#settings span{display:none}
-#settings svg{flex-shrink:0}
-#clip{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:600;line-height:1.25;color-scheme:dark;min-width:min(400px,90vw);border:1px solid #fff3}
-#clip #replay{min-height:130px}
-#clip p{font-size:13px;font-weight:400;color:#ccc;margin-bottom:12px}
-#shell.browse header,#shell.browse footer{visibility:hidden}
-#shell.recording header button:not(#record),#shell.recording #hint{display:none!important}
-#shell.recording #record{pointer-events:auto}
-#shell #panel,#clip{border:0;border-radius:14px;background:#fffaf0;color:#221c18;box-shadow:0 10px 40px #24130840;color-scheme:light;backdrop-filter:none;-webkit-backdrop-filter:none}
-#panel :is(#freezeTip,output,#packNote,#note),#clip p{color:#60564d}
-#panel :is(button,select,#resetfx),#back{background:#ede7da;color:#221c18;border:0;color-scheme:light}
-#panel :is(button,select,#resetfx):hover,#back:hover{background:#ffde41}
-#panel input{accent-color:#221c18}
-#panel input[type=checkbox]{background:#b3aaa1}
-#panel input[type=checkbox]:checked{background:#221c18}
-#panel :is(.videoopt,#qualityGroup){border:0}
-#panel .maker{font-weight:500;display:block;margin:10px 0 2px;color:#60564d;font-size:12px}
-`);
+    :host {
+      all: initial;
+      direction: ltr;
+      color-scheme: light;
+      --red: #d52219;
+      --ink: #19191b;
+      --lift: 0 2px 6px #0001, 0 6px 22px #0002;
+      --display: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #shell,
+    dialog {
+      font:
+        700 14px/1.3 -apple-system,
+        BlinkMacSystemFont,
+        'Helvetica Neue',
+        Arial,
+        sans-serif;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-align: left;
+      accent-color: var(--red);
+    }
+    #shell,
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #shell {
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #scene,
+    header,
+    footer,
+    #panel,
+    dialog {
+      pointer-events: auto;
+    }
+    #scene {
+      cursor: crosshair;
+      touch-action: pan-y;
+      outline: none;
+    }
+    #shell.frozen #scene {
+      touch-action: none;
+    }
+    #shell.browse #scene,
+    #shell.snapshot #scene {
+      pointer-events: none;
+    }
+    #shell.snapshot,
+    #shell.browse header,
+    #shell.browse footer,
+    #shell.browse #hint,
+    #shell.browse #panel {
+      visibility: hidden;
+    }
+    #shell.clean :is(header, footer, #panel, #hint, #toast),
+    #shell.recording .tools > :not(#clear),
+    #shell.recording #hint {
+      display: none !important;
+    }
+    #shell.clean #scene {
+      cursor: none;
+    }
+    button,
+    a,
+    select {
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-decoration: none;
+      background: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button,
+    a,
+    header,
+    .tools,
+    footer,
+    dialog div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    button:active,
+    a:active {
+      transform: scale(0.97);
+    }
+    :focus-visible {
+      outline: 3px solid var(--red);
+      outline-offset: 3px;
+    }
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+    header,
+    footer,
+    #hint,
+    #toast,
+    #panel {
+      position: fixed;
+    }
+    header {
+      top: 16px;
+      right: 16px;
+      gap: 9px;
+    }
+    .tools,
+    #record {
+      background: white;
+      border-radius: 11px;
+      box-shadow: var(--lift);
+    }
+    .tools {
+      padding: 4px;
+      gap: 1px;
+    }
+    #logo {
+      font: italic 1000 23px/1 var(--display);
+      letter-spacing: -0.075em;
+      transform: rotate(-6deg) skewX(-5deg);
+      color: var(--red);
+      margin: 0 11px 0 9px;
+    }
+    .tools button {
+      width: 40px;
+      height: 40px;
+    }
+    .tools #freeze {
+      width: auto;
+      padding: 0 12px;
+    }
+    #record,
+    .tools button[aria-expanded='true'],
+    .tools button[aria-pressed='true'],
+    .tools button:hover {
+      color: white;
+      background: var(--red);
+    }
+    #record {
+      height: 48px;
+      min-width: 107px;
+      padding: 0 18px;
+      font-size: 15px;
+    }
+    #dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: white;
+    }
+    #record.on {
+      background: var(--ink);
+    }
+    #record.on #dot {
+      border-radius: 2px;
+      background: #ff5344;
+    }
+    #bar,
+    #hint,
+    #toast {
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #bar {
+      bottom: max(22px, env(safe-area-inset-bottom));
+      gap: 8px;
+      pointer-events: none;
+    }
+    #bar button {
+      flex-direction: column;
+      justify-content: end;
+      gap: 2px;
+      width: 98px;
+      height: 100px;
+      pointer-events: auto;
+    }
+    #bar canvas {
+      width: 66px;
+      height: 66px;
+      filter: drop-shadow(0 4px 5px #0005);
+      transform: scale(0.85) rotate(7deg);
+      transition: transform 0.18s ease-out;
+    }
+    #bar span {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.035em;
+      background: white;
+      box-shadow: var(--lift);
+      border-radius: 4px;
+      padding: 4px 12px;
+    }
+    #bar button[aria-pressed='true'] canvas {
+      transform: rotate(-6deg) scale(1.12) translateY(-4px);
+    }
+    #bar button[aria-pressed='true'] span {
+      color: white;
+      background: var(--red);
+      transform: rotate(-4deg);
+    }
+    @media (hover: hover) {
+      #bar button[aria-pressed='false']:hover canvas {
+        transform: translateY(-4px) rotate(-4deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #bar canvas {
+        transition: none;
+      }
+    }
+    #hint,
+    #toast {
+      bottom: 141px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: white;
+      color: var(--ink);
+      box-shadow: var(--lift);
+      width: max-content;
+      max-width: 92vw;
+      pointer-events: none;
+    }
+    #toast {
+      bottom: auto;
+      top: 20%;
+      background: var(--ink);
+      color: white;
+    }
+    #panel,
+    dialog {
+      background: white;
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 14px 52px #0004;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    #panel {
+      z-index: 5;
+      top: 74px;
+      right: 16px;
+      width: min(352px, calc(100vw - 32px));
+      max-height: calc(100dvh - 90px);
+      padding: 16px 21px 18px;
+    }
+    #ptitle {
+      font-size: 21px;
+      letter-spacing: -0.04em;
+    }
+    .line,
+    .control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+    }
+    #qualityGroup {
+      display: grid;
+      gap: 11px;
+      margin: 12px 0 16px;
+    }
+    .qualityRow {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 2px 10px;
+    }
+    .qualityRow canvas {
+      grid-row: span 2;
+      width: 42px;
+      height: 42px;
+    }
+    #photoPreview {
+      border-radius: 6px;
+    }
+    .qualityRow input {
+      grid-column: 2/-1;
+    }
+    input[type='range'] {
+      margin: 0;
+      width: 100%;
+      height: 20px;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    #packNote,
+    #note,
+    #freezeTip,
+    dialog p {
+      font:
+        500 13px/1.4 -apple-system,
+        BlinkMacSystemFont,
+        'Helvetica Neue',
+        Arial,
+        sans-serif;
+      color: #505054;
+      margin: 0;
+    }
+    .control {
+      margin: 9px 0;
+    }
+    #panel button,
+    #panel select,
+    #back,
+    .white {
+      background: #efeff0;
+      padding: 9px 14px;
+    }
+    #panel #closepanel {
+      padding: 8px;
+      background: none;
+    }
+    #panel #closepanel:hover {
+      color: var(--red);
+    }
+    #panel select {
+      max-width: 55%;
+    }
+    #panel button:hover,
+    #panel select:hover,
+    #back:hover,
+    .white:hover,
+    #record:hover {
+      background: #ad1510;
+      color: white;
+    }
+    #resetfx {
+      flex: 1;
+    }
+    #panel .actions {
+      margin: 12px 0;
+    }
+    #freezeTip button {
+      display: block;
+      width: 100%;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+    .videoopt label {
+      cursor: pointer;
+      min-height: 32px;
+    }
+    #onlyshots {
+      appearance: none;
+      margin: 0;
+      width: 36px;
+      height: 21px;
+      background: #b9b9be;
+      cursor: pointer;
+      padding: 3px;
+      border-radius: 20px;
+    }
+    #onlyshots:before {
+      content: '';
+      display: block;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    #onlyshots:checked {
+      background: var(--red);
+    }
+    #onlyshots:checked:before {
+      transform: translateX(15px);
+    }
+    .maker {
+      display: block;
+      margin-top: 16px;
+      font: italic 1000 12px/1.2 var(--display);
+      color: var(--red);
+      letter-spacing: -0.03em;
+    }
+    dialog {
+      position: fixed;
+      width: min(95vw, 720px);
+      max-width: 95vw;
+      max-height: 92dvh;
+      margin: auto;
+      padding: 22px;
+      text-align: center;
+    }
+    dialog strong {
+      font: italic 1000 24px/1.1 var(--display);
+      letter-spacing: -0.045em;
+    }
+    dialog::backdrop {
+      background: #0009;
+    }
+    video {
+      display: block;
+      width: 100%;
+      max-height: 58vh;
+      object-fit: contain;
+      background: black;
+      border-radius: 10px;
+      margin: 16px auto;
+    }
+    #clip .white {
+      background: var(--red);
+      color: white;
+    }
+    #clip .white:hover {
+      background: #ad1510;
+    }
+    #clip p {
+      margin: 18px 0;
+    }
+    @media (max-width: 550px), (max-height: 520px) {
+      header {
+        top: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+      .tools button {
+        width: 36px;
+        height: 36px;
+      }
+      .tools #freeze {
+        width: 36px;
+        padding: 0;
+      }
+      #freezeLabel,
+      #recLabel {
+        display: none;
+      }
+      #record {
+        min-width: 44px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+      }
+      #bar {
+        bottom: 14px;
+        gap: 4px;
+      }
+      #bar canvas {
+        width: 49px;
+        height: 49px;
+      }
+      #bar button {
+        width: 86px;
+        height: 78px;
+      }
+      #bar span {
+        font-size: 14px;
+        padding: 3px 9px;
+      }
+      #hint {
+        bottom: 104px;
+      }
+      #panel {
+        top: 62px;
+        right: 10px;
+        max-height: calc(100dvh - 72px);
+        width: min(352px, calc(100vw - 20px));
+        padding: 12px 16px;
+      }
+    }
+    @media (max-width: 345px) {
+      #logo {
+        display: none;
+      }
+    }
+  `);
   root.adoptedStyleSheets = [style];
-  root.innerHTML = String.raw`<main id="shell">
-<canvas id="scene" tabindex="-1" aria-label="Click or hold to throw"></canvas>
-<header>
-<button id="freeze" title="Freeze the visible page for filters" aria-label="Toggle freeze frame"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5M10 9v6m4-6v6"/></svg><span id="freezeLabel">Freeze</span></button>
-<button id="settings" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Settings</span></button>
-<button id="sound" class="round" title="Mute (M)" aria-label="Mute"></button>
-<button id="record" aria-label="Record this tab"><span id="dot"></span><span id="recLabel">Record</span></button>
-<button class="round" id="quit" aria-label="Exit Slop" title="Exit Slop (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></header><section id="panel" aria-labelledby="ptitle" hidden>
-<div class="line"><strong id="ptitle">Settings</strong><button class="round" id="closepanel" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
-<div id="qualityGroup">
-<div class="qualityRow"><canvas id="snowPreview" width="100" height="100" aria-hidden="true"></canvas><label for="snowQuality">Snowball quality</label><output id="snowQualityv" for="snowQuality">38%</output><input type="range" min="1" max="100" step="1" value="38" id="snowQuality"></div>
-<div class="qualityRow"><canvas id="tomatoPreview" width="100" height="100" aria-hidden="true"></canvas><label for="tomatoQuality">Tomato quality</label><output id="tomatoQualityv" for="tomatoQuality">38%</output><input type="range" min="1" max="100" step="1" value="38" id="tomatoQuality"></div>
-<small id="packNote">Snowball and tomato quality also apply to splats and particles.</small>
-</div>
-<div id="freezeTip">Freeze the visible page to adjust image quality, dithering and color.<button id="capture">Freeze this view</button></div><div id="fx" hidden><div class="qualityRow" style="margin-top:12px"><canvas id="photoPreview" width="100" height="100" aria-hidden="true"></canvas><label for="quality">Page quality</label><output id="qualityv" for="quality">38%</output><input type="range" min="1" max="100" step="1" value="38" id="quality"></div><div class="control"><label for="dither">Dithering</label><output id="ditherv" for="dither">Off</output><input id="dither" type="range" min="0" max="100" step="1" value="0"></div>
-<div id="pattern" hidden>
-<div class="line"><label for="method">Pattern</label><select id="method"><option value="ordered">Ordered</option><option value="diffuse">Diffusion</option></select></div>
-<div class="control"><label for="dotSize">Dot size</label><output id="dotSizev" for="dotSize">4 px</output><input id="dotSize" type="range" min="1" max="12" value="4"></div>
-</div>
-<div class="control"><label for="grain">Noise</label><output id="grainv" for="grain">0%</output><input id="grain" type="range" min="0" max="100" step="5" value="0"></div>
-<div class="control"><label for="color">Saturation</label><output id="colorv" for="color">100%</output><input id="color" type="range" min="0" max="250" step="5" value="100"></div>
-</div><div class="line actions"><button id="resetfx">Reset</button></div>
-<div class="videoopt"><label class="line">Record without splats<input type="checkbox" id="onlyshots"></label>
-<p id="note">Record captures this tab and Slop sounds. Press R to stop.</p></div>
-<small class="maker">Slop! · Made by victorxva</small>
-</section>
+  root.innerHTML = String.raw`
+    <main id="shell">
+      <canvas id="scene" tabindex="-1" aria-label="Click or hold to throw"></canvas>
+      <header>
+        <div class="tools" role="group" aria-label="Slop tools">
+          <span id="logo">Slop!</span>
+          <button id="freeze" title="Freeze the visible page for filters" aria-label="Toggle freeze frame">
+            <svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5M10 9v6m4-6v6" /></svg
+            ><span id="freezeLabel">Freeze</span>
+          </button>
+          <button
+            id="settings"
+            title="Settings"
+            aria-label="Settings"
+            aria-expanded="false"
+            aria-controls="panel"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+              <circle cx="8.5" cy="7" r="2.5" />
+              <circle cx="15.5" cy="17" r="2.5" />
+            </svg>
+          </button>
+          <button id="sound" class="round" title="Mute (M)" aria-label="Mute"></button>
+          <button id="clear" class="round" title="Clear splats (C)" aria-label="Clear splats">
+            <svg viewBox="0 0 24 24"><path d="M3 11A9 9 0 1 1 5 18 M3 4V11H10" /></svg>
+          </button>
+          <button class="round" id="quit" aria-label="Exit Slop" title="Exit Slop (Esc)">
+            <svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></svg>
+          </button>
+        </div>
+        <button id="record" aria-label="Record this tab">
+          <span id="dot"></span><span id="recLabel">Record</span>
+        </button>
+      </header>
+      <section id="panel" aria-labelledby="ptitle" hidden>
+        <div class="line">
+          <strong id="ptitle">Settings</strong
+          ><button class="round" id="closepanel" aria-label="Close settings">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" /></svg>
+          </button>
+        </div>
+        <div id="qualityGroup">
+          <div class="qualityRow">
+            <canvas id="snowPreview" width="100" height="100" aria-hidden="true"></canvas
+            ><label for="snowQuality">Snowball quality</label
+            ><output id="snowQualityv" for="snowQuality">38%</output
+            ><input type="range" min="1" max="100" step="1" value="38" id="snowQuality" />
+          </div>
+          <div class="qualityRow">
+            <canvas id="tomatoPreview" width="100" height="100" aria-hidden="true"></canvas
+            ><label for="tomatoQuality">Tomato quality</label
+            ><output id="tomatoQualityv" for="tomatoQuality">38%</output
+            ><input type="range" min="1" max="100" step="1" value="38" id="tomatoQuality" />
+          </div>
+          <small id="packNote">Snowball and tomato quality also apply to splats and particles.</small>
+        </div>
+        <div id="freezeTip">
+          Freeze the visible page to adjust image quality, dithering and color.<button id="capture">
+            Freeze this view
+          </button>
+        </div>
+        <div id="fx" hidden>
+          <div class="qualityRow" style="margin-top: 12px">
+            <canvas id="photoPreview" width="100" height="100" aria-hidden="true"></canvas
+            ><label for="quality">Page quality</label><output id="qualityv" for="quality">38%</output
+            ><input type="range" min="1" max="100" step="1" value="38" id="quality" />
+          </div>
+          <div class="control">
+            <label for="dither">Dithering</label><output id="ditherv" for="dither">Off</output
+            ><input id="dither" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+          <div id="pattern" hidden>
+            <div class="line">
+              <label for="method">Pattern</label
+              ><select id="method">
+                <option value="ordered">Ordered</option>
+                <option value="diffuse">Diffusion</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="dotSize">Dot size</label><output id="dotSizev" for="dotSize">4 px</output
+              ><input id="dotSize" type="range" min="1" max="12" value="4" />
+            </div>
+          </div>
+          <div class="control">
+            <label for="grain">Noise</label><output id="grainv" for="grain">0%</output
+            ><input id="grain" type="range" min="0" max="100" step="5" value="0" />
+          </div>
+          <div class="control">
+            <label for="color">Saturation</label><output id="colorv" for="color">100%</output
+            ><input id="color" type="range" min="0" max="250" step="5" value="100" />
+          </div>
+        </div>
+        <div class="line actions"><button id="resetfx">Reset</button></div>
+        <div class="videoopt">
+          <label class="line">Record without splats<input type="checkbox" id="onlyshots" /></label>
+          <p id="note">Record captures this tab and Slop sounds. Press R to stop.</p>
+        </div>
+        <small class="maker">Slop! · Made by victorxva</small>
+      </section>
 
-<div id="hint">Click to throw or hold for a barrage</div><div hidden role="status" id="toast"></div>
-<footer id="bar"><button id="ice" aria-pressed="true" title="Snowball (1)"><canvas id="snow" width="100" height="100"></canvas>Snowball</button>
-<button id="red" aria-pressed="false" title="Tomato (2)"><canvas id="tomato" width="100" height="100"></canvas>Tomato</button>
-<i></i><button id="clear" class="round" title="Clear splats (C)" aria-label="Clear splats"><svg viewBox="0 0 24 24"><path d="M3 11A9 9 0 1 1 5 18 M3 4V11H10"/></svg></button></footer>
-</main>
-<dialog id="clip">Your video<p id="playError" hidden>Preview unavailable here. You can still save the clip.</p><video id="replay" playsinline controls></video><div><button id="back">Close</button><a class="white" id="save">Save video</a></div></dialog>
-`;
+      <div id="hint">Click to throw. Hold to keep throwing.</div>
+      <div hidden role="status" id="toast"></div>
+      <footer id="bar">
+        <button id="ice" aria-pressed="true" title="Snowball (1)">
+          <canvas id="snow" width="100" height="100"></canvas><span>Snowball</span>
+        </button>
+        <button id="red" aria-pressed="false" title="Tomato (2)">
+          <canvas id="tomato" width="100" height="100"></canvas><span>Tomato</span>
+        </button>
+      </footer>
+    </main>
+    <dialog id="clip" aria-labelledby="clipTitle">
+      <strong id="clipTitle">Your video</strong>
+      <p id="playError" hidden>Preview unavailable here. You can still save the clip.</p>
+      <video id="replay" playsinline controls></video>
+      <div><button id="back">Close</button><a class="white" id="save">Save video</a></div>
+    </dialog>
+  `;
   (document.fullscreenElement || document.documentElement).append(host);
   const $ = (id) => root.getElementById(id),
     rand = Math.random,
@@ -1437,22 +1884,133 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
       doc.title = 'Slop!';
       const css = new win.CSSStyleSheet();
       css.replaceSync(`
-   :root{background:#19191b;color:white;font:600 14px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color-scheme:dark}
-   body{margin:0;padding:10px 12px;box-sizing:border-box;display:grid;align-content:center;gap:10px;min-height:100vh}
-   header,main,button,output{display:flex;align-items:center;gap:7px}
-   header{justify-content:space-between;padding-left:9px}
-   output{font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-   output:before{content:'';width:9px;height:9px;border-radius:50%;background:#ff5146}
-   button{font:inherit;letter-spacing:-.02em;color:white;background:#323236;border:none;cursor:pointer;border-radius:8px;height:48px;flex:1;justify-content:center;padding:0 8px;min-width:0}
-   button:hover{background:#464649}button[aria-pressed=true]{color:#221c18;background:#ffe637}
-   button:focus-visible{outline:2px solid #61beff;outline-offset:2px}
-   canvas{width:33px;height:33px;filter:drop-shadow(0 1px 2px #0004)}
-   #stop{flex:0 0 auto;background:#ce3327;height:30px;font-size:13px;padding:0 14px}
-   #stop:before{content:'';width:10px;height:10px;border-radius:2px;background:white}
-   #stop:disabled{opacity:.6}
-   @media(max-width:278px){canvas{width:24px;height:24px}button{font-size:12px;gap:4px;padding:0 3px}}
-   @media(max-height:110px){body{gap:6px;padding:6px 10px}main button{height:39px}}
-  `);
+        :root {
+          color-scheme: light;
+          background: #fff;
+          color: #19191b;
+          font:
+            700 14px/1 -apple-system,
+            BlinkMacSystemFont,
+            'Helvetica Neue',
+            Arial,
+            sans-serif;
+          letter-spacing: -0.025em;
+        }
+        body {
+          margin: 0;
+          padding: 10px 12px;
+          box-sizing: border-box;
+          display: grid;
+          align-content: center;
+          gap: 10px;
+          min-height: 100vh;
+        }
+        header,
+        main,
+        button,
+        output {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+        }
+        header {
+          justify-content: space-between;
+          padding-left: 6px;
+        }
+        strong {
+          color: #d52219;
+          font:
+            italic 1000 22px/1 'Arial Black',
+            'Helvetica Neue',
+            Arial,
+            sans-serif;
+          letter-spacing: -0.075em;
+          transform: rotate(-6deg) skewX(-5deg);
+        }
+        output {
+          font-size: 12px;
+          letter-spacing: 0.025em;
+          font-variant-numeric: tabular-nums;
+        }
+        output:before {
+          content: '';
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: #d52219;
+        }
+        button {
+          font: inherit;
+          letter-spacing: -0.02em;
+          color: inherit;
+          background: #f0f0f1;
+          border: none;
+          cursor: pointer;
+          border-radius: 8px;
+          height: 48px;
+          flex: 1;
+          justify-content: center;
+          padding: 0 8px;
+          min-width: 0;
+        }
+        button:hover {
+          background: #e2e2e4;
+        }
+        button[aria-pressed='true'] {
+          color: white;
+          background: #d52219;
+        }
+        button:focus-visible {
+          outline: 2px solid #d52219;
+          outline-offset: 2px;
+        }
+        canvas {
+          width: 34px;
+          height: 34px;
+          filter: drop-shadow(0 1px 2px #0004);
+        }
+        #stop {
+          flex: 0 0 auto;
+          color: white;
+          background: #19191b;
+          height: 30px;
+          font-size: 13px;
+          padding: 0 14px;
+        }
+        #stop:before {
+          content: '';
+          width: 10px;
+          height: 10px;
+          border-radius: 2px;
+          background: #ff5344;
+        }
+        #stop:disabled {
+          opacity: 0.6;
+        }
+        @media (max-width: 278px) {
+          canvas {
+            width: 24px;
+            height: 24px;
+          }
+          button {
+            font-size: 12px;
+            gap: 4px;
+            padding: 0 3px;
+          }
+          strong {
+            display: none;
+          }
+        }
+        @media (max-height: 110px) {
+          body {
+            gap: 6px;
+            padding: 6px 10px;
+          }
+          main button {
+            height: 39px;
+          }
+        }
+      `);
       doc.adoptedStyleSheets = [css];
       const make = (parent, tag, label = '') => {
         const el = doc.createElement(tag);
@@ -1460,8 +2018,9 @@ dialog{position:fixed;max-height:90vh;overflow:auto;margin:auto;pointer-events:a
         parent.append(el);
         return el;
       };
-      const header = make(doc.body, 'header'),
-        timer = make(header, 'output', 'Starting…'),
+      const header = make(doc.body, 'header');
+      make(header, 'strong', 'Slop!');
+      const timer = make(header, 'output', 'Starting…'),
         finish = make(header, 'button', 'Stop'),
         main = make(doc.body, 'main');
       finish.id = 'stop';

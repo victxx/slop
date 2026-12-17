@@ -62,11 +62,31 @@ const targetButtons = categories.map((category) => {
   $('categories').append(button);
   return button;
 });
+const cutoutButtons = targets.map((item, index) => {
+  const button = document.createElement('button');
+  const img = new Image();
+  img.alt = '';
+  img.fetchPriority = 'low';
+  button.setAttribute('aria-label', item.name);
+  button.append(img);
+  button.onclick = () => {
+    if (activeTarget !== index || requestedTarget !== index) setTarget(index);
+  };
+  $('cutouts').append(button);
+  return button;
+});
 function showTarget() {
   const target = targets[activeTarget];
   document.documentElement.classList.toggle('paper', !!target);
   $('crop').hidden = !!target;
-  $('pager').hidden = !target;
+  $('pager').hidden = $('cutouts').hidden = !target;
+  cutoutButtons.forEach((button, index) => {
+    const item = targets[index];
+    button.hidden = target?.category !== item.category;
+    button.setAttribute('aria-pressed', String(index === activeTarget));
+    const img = button.firstElementChild;
+    if (!button.hidden && !img.src) img.src = item.id + '-thumb.webp';
+  });
   if (target) {
     lastSeen.set(target.category, activeTarget);
     $('targetName').textContent = target.name;

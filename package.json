@@ -1,7 +1,7 @@
 {
   "name": "slop",
   "description": "Slop! A local photo toy and a click-to-activate browser extension",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "license": "MIT",
   "scripts": {

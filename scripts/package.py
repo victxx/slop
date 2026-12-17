@@ -19,7 +19,7 @@ pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
          "dm-sans.woff2", "dm-sans-OFL.txt"]
 cutouts = ["sbf", "holmes", "kwon", "javice", "mashinsky",
            "strawberry", "banana", "pear", "orange", "pineapple"]
-pages += [f"{name}.webp" for name in cutouts]
+pages += [f"{name}{suffix}.webp" for name in cutouts for suffix in ("", "-thumb")]
 
 
 def build():
