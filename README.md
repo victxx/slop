@@ -56,6 +56,8 @@ Each of the ten cutouts is a static AI-generated illustration. The Founders port
 
 ## What the extension can access
 
+Read the [2.5 security review, performance results and limitations](SECURITY.md). Save your video before closing the preview. Recording ends automatically at about 192 MiB of encoded data to keep long takes manageable.
+
 Read the [manifest](extension/manifest.json), [service worker](extension/worker.js) and [overlay](extension/overlay.js) directly. These are the files included in the download.
 
 | Permission | How Slop! uses it |
@@ -72,13 +74,16 @@ The website serves static assets. Your selected files and generated clips are pr
 
 Download [SHA256SUMS](https://github.com/victxx/slop/releases/latest/download/SHA256SUMS) from the matching release alongside the ZIP. On macOS run `shasum -a 256 -c SHA256SUMS`. On Linux use `sha256sum -c SHA256SUMS`. On Windows compare `Get-FileHash .\\Slop-extension.zip -Algorithm SHA256` with the published digest.
 
-A matching digest confirms the file matches the release. You can also compare the unpacked files with the tagged source.
+For a second check, use a trusted checkout of the matching release. The following commands verify the ZIP against the [reviewed digest](Slop-extension.sha256) and compare the extracted folder with the source. Replace the two paths with your download and installed folder. Run the checker from the trusted checkout, outside the folder you are verifying.
 
 ```sh
-git clone --branch v2.4.0 https://github.com/victxx/slop.git
-unzip Slop-extension.zip -d check
-diff -r slop/extension check/Slop
+git clone --branch v2.5.0 https://github.com/victxx/slop.git
+cd slop
+python3 scripts/package.py --check-download ~/Downloads/Slop-extension.zip
+python3 scripts/package.py --check-folder ~/Downloads/Slop
 ```
+
+An unpacked extension is editable by other software with write access to its directory. Keep an independent copy of the trusted digest. If verification fails, check the version and folder contents before loading anything.
 
 ## Build locally
 
@@ -93,7 +98,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 Open [localhost:8000](http://localhost:8000). The site source is in [site](site/). The [recorder build](scripts/recorder.cjs) bundles [src/movie.js](src/movie.js) and the pinned Mediabunny dependency into the readable [recorder](extension/recorder.js). Check `git diff --exit-code -- extension/recorder.js` after rebuilding.
 
-To package the checked-in code without npm, run `python3 scripts/package.py`. The [packager](scripts/package.py) uses a fixed file list, order and timestamps. It verifies the permissions and compares every ZIP entry with its source. Outputs are in `dist/`.
+To package the checked-in code without npm, run `python3 scripts/package.py`. The [packager](scripts/package.py) uses a fixed file list, order and timestamps. It verifies the permissions and compares every ZIP entry with its source. Outputs are in `dist/`. The build stops if the ZIP differs from the checked-in digest. For an intentional release change, inspect the diff and the newly generated ZIP, then update `Slop-extension.sha256` from `dist/SHA256SUMS` after review and rerun the build and tests.
 
 ## License
 

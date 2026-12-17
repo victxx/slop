@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Slop! — Snowballs & Tomatoes",
   "description": "Throw snowballs and tomatoes on the current web page. Click the toolbar icon to play, then press Esc to exit.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "action": {
     "default_title": "Toggle Slop! on this page",
     "default_icon": {
@@ -26,5 +26,8 @@
     "scripting",
     "tabCapture"
   ],
-  "minimum_chrome_version": "116"
+  "minimum_chrome_version": "116",
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; object-src 'none'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+  }
 }

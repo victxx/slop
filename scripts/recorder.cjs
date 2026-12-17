@@ -1,6 +1,9 @@
 // Bundle the encoder locally. The extension never loads executable code from a CDN.
 const { buildSync } = require('esbuild');
-buildSync({
+const { readFileSync } = require('node:fs');
+const check = process.argv.includes('--check');
+const result = buildSync({
+  write: !check,
   entryPoints: ['src/movie.js'],
   outfile: 'extension/recorder.js',
   bundle: true,
@@ -14,3 +17,7 @@ buildSync({
   },
   footer: { js: 'globalThis.__splatRecorder220 = SplatMovie;\n})();' },
 });
+
+if (check && !readFileSync('extension/recorder.js').equals(result.outputFiles[0].contents)) {
+  throw Error('The bundled recorder differs from the pinned source. Rebuild and review before release.');
+}

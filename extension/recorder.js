@@ -15491,7 +15491,7 @@ ${cue.notes ?? ""}`;
   globalThis[MEDIABUNNY_LOADED_SYMBOL] = true;
 
   // src/movie.js
-  async function begin(track, mix, failed) {
+  async function begin(track, mix, failed, countBytes) {
     if (!window.MediaStreamTrackProcessor || !window.VideoEncoder || !window.AudioEncoder) return null;
     const { width, height } = track.getSettings();
     const picture = { width: width || 1920, height: height || 1080, bitrate: 1e7, frameRate: 30 };
@@ -15510,13 +15510,21 @@ ${cue.notes ?? ""}`;
       codec: mp4 ? "avc" : "vp8",
       bitrate: picture.bitrate,
       sizeChangeBehavior: "contain",
-      latencyMode: "realtime"
+      latencyMode: "realtime",
+      onEncodedPacket: (packet) => countBytes(packet.byteLength)
     });
     const audio = new AudioBufferSource({ codec: mp4 ? "aac" : "opus", bitrate: sound.bitrate });
     output.addVideoTrack(video);
     output.addAudioTrack(audio);
-    await output.start();
-    const reader = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable.getReader();
+    let reader;
+    try {
+      await output.start();
+      reader = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable.getReader();
+    } catch (error) {
+      await output.cancel().catch(() => {
+      });
+      throw error;
+    }
     let origin, clock = Infinity, last2 = -1, closed = false;
     const events = [], pending = [];
     async function capture() {

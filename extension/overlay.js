@@ -10,6 +10,7 @@
     anim = 0,
     busy = false,
     starting = false,
+    cancelled = false,
     hidden = false,
     passing = false,
     frozen = false,
@@ -642,6 +643,7 @@
     </main>
     <dialog id="clip" aria-labelledby="clipTitle">
       <strong id="clipTitle">Your video</strong>
+      <p id="sizeNote" hidden>Recording stopped to limit memory use. Save your video before closing.</p>
       <p id="playError" hidden>Preview unavailable here. You can still save the clip.</p>
       <video id="replay" playsinline controls></video>
       <div><button id="back">Close</button><a class="white" id="save">Save video</a></div>
@@ -655,6 +657,30 @@
   const screenCanvas = $('scene'),
     ctx = screenCanvas.getContext('2d', { alpha: true }),
     shell = $('shell');
+  // The host belongs to the page DOM. Stop if it is removed or moved to another document.
+  const hostObserver = new MutationObserver(() => {
+    if (!host.isConnected || host.ownerDocument !== document) dispose();
+    else if (host.parentNode !== observedParent) observeHost();
+  });
+  let observedParent;
+  function observeHost() {
+    hostObserver.disconnect();
+    observedParent = host.parentNode;
+    hostObserver.observe(observedParent, { childList: true });
+    if (observedParent !== document.documentElement)
+      hostObserver.observe(document.documentElement, { childList: true });
+  }
+  observeHost();
+  function present() {
+    return (
+      !dead && host.isConnected && host.ownerDocument === document && !!chrome.runtime.id && !document.hidden
+    );
+  }
+  function permitted(mode) {
+    if (!present() || cancelled) return false;
+    if (mode === 'freeze') return busy && !frozen;
+    return starting && (mode === 'encoder' || (mode === 'video' && !frozen));
+  }
   const send = async (mode, extra = {}) => {
     let reply = await chrome.runtime.sendMessage({ mode, ...extra });
     if (!reply || reply.error) throw Error(reply?.error || 'Reload the page and try again.');
@@ -734,10 +760,6 @@
     scale,
     ox,
     oy,
-    focusX = 0.5,
-    focusY = 0.5,
-    editing = false,
-    pan,
     ready = false,
     base;
   let held = null,
@@ -752,13 +774,13 @@
     rec = null,
     stream,
     ac,
-    out,
     master,
     noise;
   function layout() {
     const w = innerWidth,
       h = innerHeight;
     if (!w || !h) return;
+    invalidateMarks();
     const density = Math.min(
       Math.max(1, devicePixelRatio),
       1920 / Math.max(w, h),
@@ -767,8 +789,8 @@
     W = 2 * Math.max(1, R((w * density) / 2));
     H = 2 * Math.max(1, R((h * density) / 2));
     D = Math.min(W, H);
-    screenCanvas.width = paper.width = W;
-    screenCanvas.height = paper.height = H;
+    if (screenCanvas.width !== W) screenCanvas.width = W;
+    if (screenCanvas.height !== H) screenCanvas.height = H;
     if (frozen) renderPhoto();
     else liveOffset();
   }
@@ -779,6 +801,8 @@
   }
   function renderPhoto() {
     if (!frozen || !photo) return;
+    if (paper.width !== W) paper.width = W;
+    if (paper.height !== H) paper.height = H;
     scale = Math.max(W / photo.width, H / photo.height);
     ox = (W - photo.width * scale) * 0.5;
     oy = (H - photo.height * scale) * 0.5;
@@ -786,12 +810,18 @@
     filterPhoto();
   }
   function restorePoints(old) {
+    invalidateMarks();
     for (const m of splats) {
       m.x = (old.x + m.x * old.scale - ox) / scale;
       m.y = (old.y + m.y * old.scale - oy) / scale;
       m.r *= old.scale / scale;
       if (!m.k) m.originalRadius *= old.scale / scale;
     }
+  }
+  function releaseSnapshot() {
+    cancelAnimationFrame(filterFrame);
+    for (const canvas of [paper, field, dots, print]) canvas.width = canvas.height = 1;
+    $('photoPreview').getContext('2d').clearRect(0, 0, 100, 100);
   }
   function controls() {
     const taking = Boolean(rec) || starting;
@@ -814,7 +844,7 @@
     $('freezeTip').hidden = frozen;
   }
   async function toggleFreeze() {
-    if (!ready || busy || rec || starting) return;
+    if (!ready || busy || rec || starting || !present()) return;
     panel(false);
     held = null;
     passing = false;
@@ -826,18 +856,22 @@
       photo?.close();
       photo = null;
       base = null;
-      paperCtx.clearRect(0, 0, W, H);
+      releaseSnapshot();
       controls();
       wake();
       return;
     }
+    cancelled = false;
     busy = true;
     controls();
     shell.classList.add('snapshot');
     try {
       await nextPaint();
-      const img = await decode(await send('freeze'));
-      if (dead) {
+      if (!permitted('freeze')) return;
+      const data = await send('freeze');
+      if (!permitted('freeze')) return;
+      const img = await decode(data);
+      if (!permitted('freeze')) {
         img.close();
         return;
       }
@@ -962,8 +996,10 @@
       previewPhoto();
       return;
     }
-    const fw = (field.width = R(W * factor)),
-      fh = (field.height = R(H * factor));
+    const fw = Math.max(1, R(W * factor)),
+      fh = Math.max(1, R(H * factor));
+    if (field.width !== fw) field.width = fw;
+    if (field.height !== fh) field.height = fh;
     filterCtx.imageSmoothingQuality = 'high';
     filterCtx.drawImage(paper, 0, 0, fw, fh);
     if (amount || saturation !== 1) {
@@ -1008,6 +1044,7 @@
       percent = Number($(name).value);
     $(name + 'v').textContent = percent + '%';
     if (!originals[k].length) return;
+    invalidateMarks();
     const t = (percent - 1) / 99;
     const size = (dimensions[k] = Math.round(7 + 313 * (0.3 * t + 0.7 * t * t)));
     textures[k] = originals[k].map((img) => reduced(img, size));
@@ -1253,10 +1290,12 @@
   const juice = beadSprite(false),
     seedDrop = beadSprite(true);
   function spatter(m) {
-    const canvas = tile(576, 576),
+    // Keep fine spray detail at full quality without reserving a 576px texture on small displays.
+    const size = clamp(Math.ceil(D * 0.65), 192, 576);
+    const canvas = tile(size, size),
       p = canvas.getContext('2d');
-    p.translate(288, 288);
-    p.scale(108, 108);
+    p.translate(size / 2, size / 2);
+    p.scale(size * 0.1875, size * 0.1875);
     for (let i = 0; i < 17; i++) {
       p.save();
       p.rotate(rand() * Math.PI * 2);
@@ -1598,7 +1637,10 @@
     }
     if (s.k) burst(s, mark, t);
     splats.push(mark);
-    if (splats.length > 64) splats.shift();
+    if (splats.length > 64) {
+      splats.shift();
+      invalidateMarks();
+    }
     lastHit = performance.now();
     sfx(s.k ? 'squish' : 'puff');
   }
@@ -1623,16 +1665,16 @@
     }
     return p;
   }
-  function drawPacks(list, t, paint) {
+  function drawPacks(list, t, paint, destination = ctx, start = 0, limit = list.length) {
     // Preserve stacking order even if the user alternates snow and tomato.
-    for (let i = 0; i < list.length;) {
+    for (let i = start; i < limit;) {
       const k = list[i].k,
         pack = resolvePack(k);
       let end = i + 1;
-      while (end < list.length && list[end].k === k) end++;
+      while (end < limit && list[end].k === k) end++;
       const { sample, layer } = pack;
       const full = sample.width === W && sample.height === H;
-      const c = full ? ctx : layer.getContext('2d');
+      const c = full ? destination : layer.getContext('2d');
       c.save();
       if (!full) {
         c.clearRect(0, 0, layer.width, layer.height);
@@ -1645,9 +1687,32 @@
         low.imageSmoothingQuality = 'medium';
         low.clearRect(0, 0, sample.width, sample.height);
         low.drawImage(layer, 0, 0, sample.width, sample.height);
-        ctx.drawImage(sample, 0, 0, W, H);
+        destination.drawImage(sample, 0, 0, W, H);
       }
     }
+  }
+  // Only the settled prefix can be flattened without changing the order of the throws.
+  const settled = tile(1, 1);
+  let settledCount = 0;
+  function invalidateMarks() {
+    settledCount = 0;
+  }
+  function moving(mark, t) {
+    return t - mark.t < (mark.k ? 5300 : 1650);
+  }
+  function drawMarks(t) {
+    let count = settledCount;
+    while (count < splats.length && !moving(splats[count], t)) count++;
+    if (count > settledCount) {
+      if (settled.width !== W) settled.width = W;
+      if (settled.height !== H) settled.height = H;
+      const cache = settled.getContext('2d');
+      if (!settledCount) cache.clearRect(0, 0, W, H);
+      drawPacks(splats, t, drawMark, cache, settledCount, count);
+      settledCount = count;
+    }
+    if (count) ctx.drawImage(settled, 0, 0);
+    drawPacks(splats, t, drawMark, ctx, count);
   }
   function drawMark(g, m, t) {
     const dt = (t - m.t) / 1000,
@@ -1655,6 +1720,7 @@
       y = oy + m.y * scale,
       r = m.r * scale;
     const [sx, sy] = moveAnchor(m);
+    if (x + sx < -3 * r || x + sx > W + 3 * r || y + sy < -5 * r || y + sy > H + 3 * r) return;
     g.save();
     g.translate(x + sx, y + sy);
     if (m.k) tomatoContact(m, dt, r, g);
@@ -1691,11 +1757,16 @@
   function draw(t) {
     anim = 0;
     if (!ready || dead) return;
-    if (!host.isConnected || !chrome.runtime.id) {
-      exit();
+    if (!host.isConnected || host.ownerDocument !== document || !chrome.runtime.id) {
+      dispose();
       return;
     }
-    if (!frozen) liveOffset();
+    if (!frozen) {
+      const oldX = ox,
+        oldY = oy;
+      liveOffset();
+      if (oldX !== ox || oldY !== oy) invalidateMarks();
+    }
     if (held !== null && t - last > 345) launch(mx, my, t);
     shots = shots.filter((s) => {
       if (t < s.t + s.duration) return true;
@@ -1704,7 +1775,7 @@
     });
     ctx.clearRect(0, 0, W, H);
     if (frozen) attached(t);
-    else if (!cleanTake()) drawPacks(splats, t, drawMark);
+    else if (!cleanTake()) drawMarks(t);
     bits = bits.filter((b) => t - b.t <= b.life * 1000);
     if (!cleanTake()) drawPacks(bits, t, drawParticle);
     drawPacks(shots, t, drawProjectile);
@@ -1713,8 +1784,8 @@
       held !== null ||
       shots.length ||
       bits.length ||
-      rec ||
-      splats.some((m) => t - m.t < (m.k ? 5300 : 1650))
+      (rec?.state === 'recording' && frozen) ||
+      (!cleanTake() && settledCount < splats.length)
     )
       wake();
   }
@@ -1742,10 +1813,12 @@
       g.restore();
       return;
     }
-    drawPacks(splats, t, drawMark);
+    drawMarks(t);
     g.restore();
   }
   function clearAll() {
+    invalidateMarks();
+    settled.width = settled.height = 1;
     shots = [];
     bits = [];
     splats = [];
@@ -1839,13 +1912,17 @@
   async function mix(audio, events, duration) {
     // Render in bounded blocks, carrying the tail of the previous impact across each seam.
     const rate = 48000;
+    let first = 0;
     for (let start = 0; start < duration; start += 10) {
+      if (dead) throw Error('Export cancelled');
       const pad = start ? 0.4 : 0,
         count = Math.ceil(Math.min(10, duration - start) * rate);
       const c = new OfflineAudioContext(1, count + pad * rate, rate),
         bus = rack(c, c.destination);
-      for (const { time, tones } of events) {
-        if (time < start - pad || time >= start + 10) continue;
+      while (first < events.length && events[first].time < start - pad) first++;
+      for (let index = first; index < events.length; index++) {
+        const { time, tones } = events[index];
+        if (time >= start + 10) break;
         for (const tone of tones) synth(bus, time - start + pad, tone);
       }
       const rendered = await c.startRendering();
@@ -1861,7 +1938,13 @@
     exit: 'M4 10h6V4m4 0v6h6M4 14h6v6m4 0v-6h6',
   };
   function icon(id, name = id) {
-    $(id).innerHTML = '<svg viewBox="0 0 24 24"><path d="' + paths[name] + '"/></svg>';
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    const path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    path.setAttribute('d', paths[name]);
+    svg.append(path);
+    $(id).replaceChildren(svg);
   }
   icon('sound');
   // The floating document is a separate surface from the captured tab.
@@ -1876,7 +1959,7 @@
         height: 126,
         disallowReturnToOpener: true,
       });
-      if (dead || !starting) {
+      if (!permitted('video')) {
         win.close();
         return;
       }
@@ -2025,7 +2108,9 @@
         main = make(doc.body, 'main');
       finish.id = 'stop';
       finish.disabled = true;
-      finish.onclick = () => stop();
+      finish.onclick = (event) => {
+        if (event.isTrusted && palette?.win === win) stop();
+      };
       const buttons = ['Snowball', 'Tomato'].map((name, k) => {
         const b = make(main, 'button'),
           thumb = make(b, 'canvas');
@@ -2033,7 +2118,9 @@
         thumb.getContext('2d').drawImage($(k ? 'tomato' : 'snow'), 0, 0, 100, 100);
         b.append(name);
         b.title = name + ' (' + (k + 1) + ')';
-        b.onclick = () => select(k);
+        b.onclick = (event) => {
+          if (event.isTrusted && palette?.win === win) select(k);
+        };
         return b;
       });
       const update = () => buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(kind === k)));
@@ -2051,7 +2138,7 @@
             };
           finish.disabled = false;
           tick();
-          interval = win.setInterval(tick, 250);
+          interval = win.setInterval(tick, 1000);
         },
         saving() {
           win.clearInterval(interval);
@@ -2060,7 +2147,7 @@
         },
       };
       win.addEventListener('keydown', (e) => {
-        if (!e.isTrusted || e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
+        if (palette?.win !== win || !e.isTrusted || e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
         const k = e.key.toLowerCase();
         if (k === '1' || k === '2') select(Number(k) - 1);
         else if (k === 'r' || k === 'escape') stop();
@@ -2088,7 +2175,15 @@
     if (old && !old.win.closed) old.win.close();
   }
   function stop(immediate = false) {
-    if (!rec || stopping) return;
+    if (!rec) return;
+    if (stopping) {
+      // A tab switch must override the normal wait for the last splat.
+      if (immediate && stopTimer) {
+        clearTimeout(stopTimer);
+        finishMovie();
+      }
+      return;
+    }
     held = null;
     stopping = true;
     palette?.saving();
@@ -2101,6 +2196,7 @@
     else finishMovie();
   }
   function restore() {
+    clearInterval(captureGuard);
     stream?.getTracks().forEach((tr) => tr.stop());
     stream = null;
     rec = null;
@@ -2114,6 +2210,7 @@
     }
   }
   async function finishMovie() {
+    stopTimer = 0;
     const current = rec;
     if (!current) return;
     let blob;
@@ -2130,7 +2227,7 @@
       toast('No video was saved. Try Freeze mode.');
       return;
     }
-    if (prevURL) URL.revokeObjectURL(prevURL);
+    clearPreview();
     prevURL = URL.createObjectURL(blob);
     const save = $('save');
     save.href = prevURL;
@@ -2142,14 +2239,25 @@
     };
     $('replay').hidden = false;
     $('playError').hidden = true;
+    $('sizeNote').hidden = encodedBytes < clipBudget;
     $('replay').src = prevURL;
     $('clip').showModal();
+  }
+  function clearPreview() {
+    if (!prevURL) return;
+    const player = $('replay');
+    player.onerror = null;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    $('save').removeAttribute('href');
+    URL.revokeObjectURL(prevURL);
+    prevURL = null;
   }
   // Insecure HTTP pages can still record a frozen canvas without WebCodecs.
   function legacyMovie() {
     const out = ac?.createMediaStreamDestination();
     if (out) {
-      monitor.radio.connect(out);
       stream.addTrack(out.stream.getAudioTracks()[0]);
     }
     const type = [
@@ -2164,12 +2272,17 @@
         videoBitsPerSecond: 10000000,
       });
     writer.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
+      if (e.data.size) {
+        chunks.push(e.data);
+        countBytes(e.data.size);
+      }
     };
     const done = new Promise((resolve) => {
       writer.onstop = () => resolve(new Blob(chunks, { type: chunks[0]?.type || writer.mimeType }));
     });
-    writer.start();
+    writer.onerror = () => stop(true);
+    writer.start(1000);
+    if (out) monitor.radio.connect(out);
     return {
       state: 'recording',
       stop() {
@@ -2183,13 +2296,20 @@
       },
     };
   }
+  // The muxer and final Blob can coexist. Finalize the clip before buffers grow unchecked.
+  const clipBudget = 192 * 1024 * 1024;
+  let encodedBytes = 0;
+  function countBytes(size) {
+    encodedBytes += size;
+    if (encodedBytes >= clipBudget && rec && !stopping) queueMicrotask(() => stop(true));
+  }
   async function record() {
     if (rec) {
       stop();
       return;
     }
-    if (!ready || starting || busy || dead || $('clip').open) return;
-    if (!frozen && !isSecureContext) {
+    if (!ready || starting || busy || !present() || $('clip').open) return;
+    if (!frozen && (!isSecureContext || location.protocol !== 'https:')) {
       toast('Live recording needs HTTPS. Use Freeze to record this page.');
       return;
     }
@@ -2198,17 +2318,28 @@
     held = null;
     passing = false;
     hidden = false;
+    cancelled = false;
+    encodedBytes = 0;
     starting = true;
+    // A quiet live page may have no animation frames. Still tear down a stale capture.
+    captureGuard = setInterval(() => {
+      if (!host.isConnected || host.ownerDocument !== document || !chrome.runtime.id) dispose();
+      else if (document.hidden && rec) stop(true);
+    }, 500);
     $('hint').hidden = true;
     controls();
     wake();
     try {
+      // Load the bundled encoder only for a take, never from the page or a CDN.
+      const encoder =
+        globalThis.__splatRecorder220 || !window.VideoEncoder ? null : send('encoder').catch(() => null);
       if (frozen) {
-        await nextPaint();
+        await Promise.all([nextPaint(), encoder]);
+        if (!permitted('encoder')) return restore();
         stream = screenCanvas.captureStream(30);
       } else {
-        const [id] = await Promise.all([send('video'), openPalette(), nextPaint()]);
-        if (dead || document.hidden) throw Error('Cancelled');
+        const [id] = await Promise.all([send('video'), openPalette(), nextPaint(), encoder]);
+        if (!permitted('video')) return restore();
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             mandatory: {
@@ -2222,16 +2353,21 @@
           audio: false,
         });
       }
-      if (dead || document.hidden) {
+      if (!permitted('encoder')) {
         restore();
         return;
       }
       const track = stream.getVideoTracks()[0];
-      const movie = await globalThis.__splatRecorder220.begin(track, mix, (e) => {
-        console.warn('Slop capture failed', e);
-        stop(true);
-      });
-      if (dead || document.hidden || track.readyState === 'ended') {
+      const movie = await globalThis.__splatRecorder220?.begin(
+        track,
+        mix,
+        (e) => {
+          console.warn('Slop capture failed', e);
+          stop(true);
+        },
+        countBytes,
+      );
+      if (!permitted('encoder') || track.readyState === 'ended') {
         movie?.cancel();
         restore();
         return;
@@ -2258,7 +2394,8 @@
   let hintTimer = 0,
     toastTimer = 0,
     prevURL = null,
-    stopTimer = 0;
+    stopTimer = 0,
+    captureGuard = 0;
   function toast(message) {
     $('toast').textContent = message;
     $('toast').hidden = false;
@@ -2276,6 +2413,7 @@
     }
   }
   function panel(on) {
+    if (!on && $('panel').contains(root.activeElement)) screenCanvas.focus({ preventScroll: true });
     $('panel').hidden = !on;
     $('settings').setAttribute('aria-expanded', String(on));
     if (on) $('hint').hidden = true;
@@ -2288,8 +2426,15 @@
       stop();
       return;
     }
+    dispose();
+  }
+  function dispose() {
     if (dead) return;
     dead = true;
+    hostObserver.disconnect();
+    clearAll();
+    rec?.cancel();
+    rec = null;
     ready = false;
     delete globalThis[key];
     controller.abort();
@@ -2299,7 +2444,9 @@
     clearTimeout(hintTimer);
     clearTimeout(toastTimer);
     clearTimeout(stopTimer);
-    if (prevURL) URL.revokeObjectURL(prevURL);
+    clearInterval(captureGuard);
+    clearPreview();
+    releaseSnapshot();
     if ($('clip').open) $('clip').close();
     for (const img of sheets) img.close();
     photo?.close();
@@ -2308,20 +2455,26 @@
     if (ac) ac.close().catch(() => {});
     host.remove();
     badge('idle');
-    if (document.activeElement === document.body && originalFocus?.isConnected)
+    if (
+      document.activeElement === document.body &&
+      originalFocus?.isConnected &&
+      originalFocus.ownerDocument === document
+    )
       originalFocus.focus?.({ preventScroll: true });
   }
   globalThis[key] = () => {
     if (rec) stop();
     else exit();
   };
+  globalThis[key].pending = permitted;
   $('quit').onclick = exit;
   $('settings').onclick = () => panel($('panel').hidden);
   $('closepanel').onclick = () => panel(false);
-  $('freeze').onclick = $('capture').onclick = () =>
-    toggleFreeze().then(() => {
-      if (frozen) panel(true);
-    });
+  $('freeze').onclick = $('capture').onclick = async (event) => {
+    if (!event.isTrusted) return;
+    await toggleFreeze();
+    if (frozen && present()) panel(true);
+  };
   $('ice').onclick = () => select(0);
   $('red').onclick = () => select(1);
   $('clear').onclick = () => {
@@ -2409,7 +2562,7 @@
       fixed,
       top: scrollY,
       left: scrollX,
-      parent: scroller,
+      parent: scroller ? new WeakRef(scroller) : null,
       sy: scroller?.scrollTop || 0,
       sx: scroller?.scrollLeft || 0,
     };
@@ -2419,9 +2572,10 @@
     if (!a || frozen) return [0, 0];
     let dx = a.fixed ? scrollX - a.left : 0,
       dy = a.fixed ? scrollY - a.top : 0;
-    if (a.parent?.isConnected) {
-      dx += a.sx - a.parent.scrollLeft;
-      dy += a.sy - a.parent.scrollTop;
+    const parent = a.parent?.deref();
+    if (parent?.isConnected) {
+      dx += a.sx - parent.scrollLeft;
+      dy += a.sy - parent.scrollTop;
     }
     return [dx * scale, dy * scale];
   }
@@ -2436,7 +2590,7 @@
         return;
       }
       const a = anchorAt(e.clientX, e.clientY),
-        scroller = a?.parent;
+        scroller = a?.parent?.deref();
       if (
         scroller &&
         ((e.deltaY < 0 && scroller.scrollTop > 0) ||
@@ -2484,7 +2638,7 @@
     window,
     'keydown',
     (e) => {
-      if (dead || !e.isTrusted || $('clip').open) return;
+      if (!e.isTrusted || !present() || e.isComposing || $('clip').open) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -2500,9 +2654,14 @@
         return;
       }
       if (passing || e.metaKey || e.ctrlKey || e.altKey || e.repeat || starting || stopping) return;
-      if (e.target !== host && e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
+      if (
+        e.target !== host &&
+        (e.target?.isContentEditable || e.target?.closest?.('input,textarea,select,[role=textbox]'))
+      )
+        return;
       const k = e.key.toLowerCase();
       if (!['1', '2', 'c', 'r', 'm', 'h'].includes(k)) return;
+      if (k === 'r' && !rec && (e.target !== host || !root.activeElement)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (k === 'h' && !rec) {
@@ -2535,7 +2694,10 @@
     window,
     'scroll',
     () => {
-      if (!frozen && splats.length) wake();
+      if (!frozen && splats.length) {
+        invalidateMarks();
+        wake();
+      }
     },
     { capture: true, passive: true },
   );
@@ -2554,26 +2716,27 @@
   listen(document, 'visibilitychange', () => {
     if (document.hidden) {
       held = null;
+      if (starting || busy) {
+        cancelled = true;
+        stream?.getTracks().forEach((track) => track.stop());
+        closePalette();
+      }
       if (rec) stop(true);
     } else wake();
   });
-  listen(
-    window,
-    'pagehide',
-    () => {
-      if (rec) {
-        rec.cancel();
-        rec = null;
-      }
-      exit();
-    },
-    { once: true },
-  );
-  $('record').onclick = record;
+  listen(window, 'pagehide', dispose, { once: true });
+  $('record').onclick = (event) => {
+    if (event.isTrusted) record();
+  };
+  $('save').draggable = false;
+  $('save').onclick = (event) => {
+    if (!event.isTrusted || !present()) event.preventDefault();
+  };
+  listen($('clip'), 'dragstart', (event) => event.preventDefault());
   $('back').onclick = () => $('clip').close();
   $('clip').onclose = () => {
-    $('replay').pause();
-    screenCanvas.focus({ preventScroll: true });
+    clearPreview();
+    if (present()) screenCanvas.focus({ preventScroll: true });
   };
   controls();
   screenCanvas.focus({ preventScroll: true });
@@ -2587,10 +2750,15 @@
         return;
       }
       sheets = imgs;
-      makeArt();
-      layout();
+      try {
+        makeArt();
+        layout();
+        initProjectiles();
+      } finally {
+        sheets.forEach((img) => img.close());
+        sheets = [];
+      }
       ready = true;
-      initProjectiles();
       wake();
       badge('ready');
       $('hint').textContent = 'Click to throw   ·   Hold Alt to browse   ·   Esc to exit';
