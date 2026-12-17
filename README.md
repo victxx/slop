@@ -27,15 +27,17 @@ To install directly from a checkout, select the [extension](extension/) folder i
 
 During a live recording, use the floating selector or press 1 and 2. Press R or Esc to stop, then **Save video**. Some sites block inline previews, but you can still download the file. Browser settings and other protected pages block injection. Use **Freeze** for a still frame and image filters, including on HTTP pages.
 
-In the web app, switch between [Founders](https://slop.victorxva.com/) and [Fruits](https://slop.victorxva.com/#fruits) with the buttons or the left and right arrow keys. You can also upload, paste or drop your own photo and use the frame tool to crop it. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
+In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Use the on-screen arrows or the left and right arrow keys to step through the five individual cutouts in that category. Each category remembers your last selection during the session. You can also upload, paste or drop your own photo and use the frame tool to crop it. Built-in targets and both throw effects start at 38% quality. Uploaded photos open at 100%. The quality sliders also control the splats and debris.
 
-## Paper collages
+## Paper cutouts
 
-Both collages are AI-generated illustrations. The Founders portraits are static and take their inspiration from newspaper cutouts. From left to right, the three people and their cases are documented by the U.S. Department of Justice.
+Each of the ten cutouts is a static AI-generated illustration. The Founders portraits take inspiration from newspaper clippings. The U.S. Department of Justice documents each case below.
 
 - [Elizabeth Holmes, Theranos](https://www.justice.gov/usao-ndca/pr/elizabeth-holmes-sentenced-more-11-years-defrauding-theranos-investors-hundreds) was convicted of defrauding investors.
 - [Sam Bankman-Fried, FTX](https://www.justice.gov/archives/opa/pr/samuel-bankman-fried-sentenced-25-years-his-orchestration-multiple-fraudulent-schemes) was convicted of fraud and conspiracy.
 - [Do Kwon, Terraform Labs](https://www.justice.gov/usao-sdny/pr/do-kwon-pleads-guilty-fraud) pleaded guilty to wire fraud and conspiracy.
+- [Charlie Javice, Frank](https://www.justice.gov/usao-sdny/pr/startup-ceo-charlie-javice-sentenced-85-months-prison-175-million-fraud) was convicted of fraud.
+- [Alex Mashinsky, Celsius](https://www.justice.gov/usao-sdny/pr/founder-celsius-sentenced-12-years-fraud-and-market-manipulation) pleaded guilty to commodities and securities fraud.
 
 ## What the extension can access
 

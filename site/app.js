@@ -12,46 +12,71 @@ const sheets = ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((src) =
   img.src = src;
   return img;
 });
-const targets = [
+const categories = [
   {
     name: 'Founders',
-    path: 'founders.webp',
-    description: 'Paper portraits of Elizabeth Holmes, Sam Bankman-Fried and Do Kwon',
+    items: [
+      ['sbf', 'Sam Bankman-Fried'],
+      ['holmes', 'Elizabeth Holmes'],
+      ['kwon', 'Do Kwon'],
+      ['javice', 'Charlie Javice'],
+      ['mashinsky', 'Alex Mashinsky'],
+    ],
   },
   {
     name: 'Fruits',
-    path: 'fruits.webp',
-    description: 'Paper cutouts of a banana groom, a crying strawberry bride and a masked pear',
+    items: [
+      ['strawberry', 'Strawberry bride'],
+      ['banana', 'Banana groom'],
+      ['pear', 'Pear thief'],
+      ['orange', 'Orange detective'],
+      ['pineapple', 'Pineapple diva'],
+    ],
   },
 ];
+const targets = categories.flatMap((category) =>
+  category.items.map(([id, name], position) => ({ category, position, id, name, path: id + '.webp' })),
+);
+const lastSeen = new Map(
+  categories.map((category) => [category, targets.findIndex((t) => t.category === category)]),
+);
 function targetFromLink() {
-  if (['#drama', '#heist'].includes(location.hash)) return 1;
+  const slug = location.hash.slice(1);
+  if (['drama', 'heist', 'fruits'].includes(slug)) return targets.findIndex((t) => t.id === 'strawberry');
   return Math.max(
     0,
-    targets.findIndex((t) => location.hash === '#' + t.path.split('.')[0]),
+    targets.findIndex((t) => t.id === slug),
   );
 }
 let activeTarget = targetFromLink(),
   requestedTarget = activeTarget,
   imageRequest = 0;
 photo.src = targets[activeTarget].path;
-const targetButtons = targets.map((target, index) => {
+const targetButtons = categories.map((category) => {
   const button = document.createElement('button');
-  button.textContent = target.name;
+  button.textContent = category.name;
   button.onclick = () => {
+    const index = lastSeen.get(category);
     if (activeTarget !== index || requestedTarget !== index) setTarget(index);
   };
-  $('targets').append(button);
+  $('categories').append(button);
   return button;
 });
 function showTarget() {
-  document.documentElement.classList.toggle('paper', activeTarget >= 0);
-  $('crop').hidden = activeTarget >= 0;
+  const target = targets[activeTarget];
+  document.documentElement.classList.toggle('paper', !!target);
+  $('crop').hidden = !!target;
+  $('pager').hidden = !target;
+  if (target) {
+    lastSeen.set(target.category, activeTarget);
+    $('targetName').textContent = target.name;
+    $('position').textContent = target.position + 1 + ' / ' + target.category.items.length;
+  }
   screenCanvas.setAttribute(
     'aria-label',
-    (targets[activeTarget]?.description || 'Your photo') + '. Click or hold to throw.',
+    (target ? 'Paper cutout of ' + target.name : 'Your photo') + '. Click or hold to throw.',
   );
-  targetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === activeTarget)));
+  targetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(categories[i] === target?.category)));
 }
 showTarget();
 const tile = (w, h) => {
@@ -163,16 +188,16 @@ function paperTexture() {
 }
 const stock = paperTexture();
 function renderPhoto() {
-  const collage = activeTarget >= 0;
-  paperCtx.fillStyle = collage ? stock : '#252423';
+  const cutout = activeTarget >= 0;
+  paperCtx.fillStyle = cutout ? stock : '#252423';
   paperCtx.fillRect(0, 0, W, H);
   paperCtx.imageSmoothingQuality = 'high';
-  if (collage) {
+  if (cutout) {
     // Leave room for the controls while keeping the entire cutout visible.
     const compact = innerHeight <= 530;
     const narrow = innerWidth <= 750;
     const topInset = narrow ? 100 : compact ? 64 : 94;
-    const bottomInset = compact ? (innerWidth <= 440 ? 144 : 90) : narrow ? 205 : 192;
+    const bottomInset = compact ? (innerWidth <= 440 ? 187 : 105) : narrow ? 249 : 192;
     const top = Math.max(0.095, topInset / innerHeight) * H;
     const bottom = Math.max(0.16, bottomInset / innerHeight) * H;
     scale = Math.min((0.916 * W) / photo.width, Math.max(0.22 * H, H - top - bottom) / photo.height);
@@ -1230,7 +1255,7 @@ async function setTarget(index, file) {
     if (file || activeTarget === -1) $('quality').value = file ? 100 : $('quality').defaultValue;
     activeTarget = index;
     showTarget();
-    const slug = index > 0 ? '#' + targets[index].path.split('.')[0] : '';
+    const slug = index > 0 ? '#' + targets[index].id : '';
     if (location.protocol.startsWith('http'))
       history.replaceState(null, '', location.pathname + location.search + slug);
     edit(false);
@@ -1247,10 +1272,14 @@ async function setTarget(index, file) {
   }
 }
 function cycle(direction) {
-  const n = targets.length;
-  const from = requestedTarget === -1 ? (direction > 0 ? -1 : 0) : requestedTarget;
-  setTarget((from + direction + n) % n);
+  const current = targets[requestedTarget];
+  if (!current) return setTarget(lastSeen.get(categories[direction > 0 ? 0 : 1]));
+  const size = current.category.items.length;
+  const first = requestedTarget - current.position;
+  setTarget(first + ((current.position + direction + size) % size));
 }
+$('previous').onclick = () => cycle(-1);
+$('next').onclick = () => cycle(1);
 window.addEventListener('hashchange', () => setTarget(targetFromLink()));
 function load(file) {
   if (file) setTarget(-1, file);

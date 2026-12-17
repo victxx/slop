@@ -280,17 +280,43 @@ h2 {
   left: var(--edge);
   bottom: var(--bottom);
   color: white;
+  text-shadow: var(--text);
+  display: grid;
+  justify-items: center;
+}
+#pager,
+#categories {
   display: flex;
+  align-items: center;
+}
+#pager {
+  width: 254px;
+  justify-content: space-between;
+  font-size: 14px;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+#pager button {
+  width: 42px;
+  height: 44px;
+}
+#position {
+  font-variant-numeric: tabular-nums;
+  margin-left: 5px;
+  font-size: 12px;
+  color: var(--red);
+}
+#categories {
   gap: 22px;
 }
-#targets button {
+#categories button {
   position: relative;
   font: italic 1000 20px/1 var(--brand-font);
   letter-spacing: -0.055em;
   text-shadow: var(--text);
   min-height: 44px;
 }
-#targets button[aria-pressed='true']::after {
+#categories button[aria-pressed='true']::after {
   content: '';
   position: absolute;
   inset: auto -4px 2px;
@@ -696,8 +722,14 @@ dialog video {
     left: 50%;
     transform: translateX(-50%);
   }
-  #targets button {
+  #categories button {
     font-size: 18px;
+  }
+  .paper #bar {
+    bottom: calc(var(--bottom) + 104px);
+  }
+  .paper #hint {
+    bottom: calc(var(--bottom) + 201px);
   }
   #bar {
     bottom: calc(var(--bottom) + 60px);
@@ -805,6 +837,11 @@ dialog video {
     left: 10px;
     transform: none;
   }
+  #pager {
+    width: 238px;
+    font-size: 13px;
+  }
+  .paper #bar,
   #bar {
     bottom: var(--bottom);
     left: auto;
@@ -813,6 +850,9 @@ dialog video {
   }
 }
 @media (max-height: 530px) and (max-width: 440px) {
+  .paper #bar {
+    bottom: calc(var(--bottom) + 98px);
+  }
   #bar {
     bottom: calc(var(--bottom) + 54px);
     left: 50%;

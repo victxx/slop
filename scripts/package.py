@@ -16,7 +16,10 @@ files = sorted(shared + [
     "Mediabunny-LICENSE.txt", "LICENSE.txt", "icon16.png", "icon32.png", "icon48.png"
 ])
 pages = ["app.js", "index.html", "style.css", "Slop-on-page.mp4",
-         "dm-sans.woff2", "dm-sans-OFL.txt", "founders.webp", "fruits.webp"]
+         "dm-sans.woff2", "dm-sans-OFL.txt"]
+cutouts = ["sbf", "holmes", "kwon", "javice", "mashinsky",
+           "strawberry", "banana", "pear", "orange", "pineapple"]
+pages += [f"{name}.webp" for name in cutouts]
 
 
 def build():
