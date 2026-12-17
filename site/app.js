@@ -200,7 +200,9 @@ function renderPhoto() {
     const bottomInset = compact ? (innerWidth <= 440 ? 187 : 105) : narrow ? 249 : 192;
     const top = Math.max(0.095, topInset / innerHeight) * H;
     const bottom = Math.max(0.16, bottomInset / innerHeight) * H;
-    scale = Math.min((0.916 * W) / photo.width, Math.max(0.22 * H, H - top - bottom) / photo.height);
+    const availableHeight = Math.max(0.22 * H, H - top - bottom);
+    const fit = Math.min((0.916 * W) / photo.width, availableHeight / photo.height);
+    scale = 0.75 * fit;
     ox = (W - photo.width * scale) / 2;
     oy = top + (H - top - bottom - photo.height * scale) / 2;
     paperCtx.save();
