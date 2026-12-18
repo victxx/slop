@@ -39,7 +39,7 @@ Use the search field at the top of the page, or press **/**. Press Enter to sear
 
 - **All** combines the five built-in tweets with Wikipedia and Hacker News. **Wikipedia** and **News** limit the search to one provider. Choose a result to record a local card. **Read page** opens the site, and **Photo** links to image credits when available.
 - **X posts** matches the local tweets and offers a link to search X. Paste a public post URL to view it in Slop.
-- On devices without tab sharing, use **Upload screenshot** to record a page that blocks embedding. On a live page, **Screenshot** opens the file picker.
+- On phones and devices without tab sharing, use **Upload screenshot** to record a page that blocks embedding. On a live page, **Use image** opens the file picker.
 - **Browse** lets you scroll and follow links on sites that allow embedding. **Throw** puts the tomatoes and snowballs on top. Going back to Browse clears the splats.
 - For blocked pages or recording a live site, open the original in another tab, then choose **Share tab** in Slop on a supported desktop browser. Interact with the original tab and come back to Slop to throw. Use **Record** to start a clip and **Stop sharing** to disconnect.
 

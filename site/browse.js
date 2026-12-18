@@ -419,8 +419,16 @@ function stopSharing() {
 }
 $('stopShare').onclick = stopSharing;
 window.addEventListener('pagehide', stopSharing);
-$('shareTab').hidden = $('shareInstead').hidden = !canShare;
-$('useScreenshot').hidden = $('screenshotInstead').hidden = canShare;
+// Some touch browsers expose screen capture but don't offer a tab-only picker.
+const mobileSearch = matchMedia('(pointer: coarse), (max-width: 750px)');
+function updateCaptureOptions() {
+  const preferImage = mobileSearch.matches || !canShare;
+  $('shareTab').hidden = !canShare;
+  $('shareInstead').hidden = preferImage;
+  $('useScreenshot').hidden = $('screenshotInstead').hidden = !preferImage;
+}
+mobileSearch.addEventListener('change', updateCaptureOptions);
+updateCaptureOptions();
 $('useScreenshot').onclick = $('screenshotInstead').onclick = () => {
   closeSearch();
   $('file').click();
