@@ -3,10 +3,22 @@
 const finder = $('finder'), query = $('query'), suggestions = $('suggestions');
 const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
 const providers = {
-  all: ['Search people, topics and news, or paste a link.', 'Search Google', 'https://www.google.com/search?q='],
-  news: ['Search tech news on Hacker News.', 'Google News', 'https://news.google.com/search?q='],
-  people: ['Find a person or topic on Wikipedia.', 'Search Google', 'https://www.google.com/search?q='],
-  x: ['Paste a public post link or search X.', 'Search on X', 'https://x.com/search?q='],
+  all: {
+    placeholder: 'Search or paste a link', hint: 'Search Wikipedia and Hacker News.',
+    external: 'Search Google', url: 'https://www.google.com/search?q=',
+  },
+  news: {
+    placeholder: 'Search Hacker News', hint: 'Search tech stories on Hacker News.',
+    external: 'Search Google News', url: 'https://news.google.com/search?q=',
+  },
+  people: {
+    placeholder: 'Search Wikipedia', hint: 'Find a person or topic on Wikipedia.',
+    external: 'Search Google', url: 'https://www.google.com/search?q=',
+  },
+  x: {
+    placeholder: 'Find a tweet or paste a link', hint: 'Choose a saved tweet or paste a public X link.',
+    external: 'Search on X', url: 'https://x.com/search?q=',
+  },
 };
 let provider = 'all', lookupRequest, submitted = '', resumeVideo = false;
 
@@ -15,7 +27,7 @@ function sizeResults() {
   const viewport = window.visualViewport;
   const height = viewport ? viewport.height + viewport.offsetTop : innerHeight;
   const room = height - suggestions.getBoundingClientRect().top - 12;
-  suggestions.style.maxHeight = Math.max(80, Math.min(room, 440, innerHeight * 0.54)) + 'px';
+  suggestions.style.maxHeight = Math.max(96, Math.min(room, 456, innerHeight * 0.55)) + 'px';
 }
 window.visualViewport?.addEventListener('resize', sizeResults);
 window.visualViewport?.addEventListener('scroll', sizeResults);
@@ -31,6 +43,7 @@ function openSearch() {
   panel(false);
   if (editing) edit(false);
   if (suggestions.hidden) {
+    if (!query.value) updateQuery();
     suggestions.hidden = false;
     document.documentElement.classList.add('searching');
     sizeResults();
@@ -42,7 +55,7 @@ function closeSearch() {
   if (finder.contains(document.activeElement)) document.activeElement.blur();
   suggestions.hidden = true;
   document.documentElement.classList.remove('searching');
-  if (lookupRequest) resetResults();
+  if (lookupRequest) updateQuery();
 }
 function focusSearch() {
   if (!openSearch()) return;
@@ -55,7 +68,7 @@ query.onfocus = () => openSearch();
 query.onclick = () => openSearch();
 $('clearQuery').onclick = () => {
   query.value = '';
-  resetResults();
+  updateQuery();
   query.focus();
 };
 document.addEventListener('pointerdown', (event) => {
@@ -100,10 +113,15 @@ function resetResults() {
   lookupRequest = null;
   submitted = '';
   $('clearQuery').hidden = !query.value;
-  $('queryStatus').textContent = providers[provider][0];
+  const isLink = linkInput(query.value.trim()) !== null;
+  const label = isLink ? 'Open' : provider === 'x' ? 'Find' : 'Search';
+  $('go').querySelector('span').textContent = label;
+  $('go').setAttribute('aria-label', isLink ? 'Open link in Slop' : provider === 'x' ? 'Find saved tweets' : 'Search');
+  query.placeholder = providers[provider].placeholder;
+  $('queryStatus').textContent = '';
   $('searchResults').replaceChildren();
   $('externalSearch').hidden = true;
-  suggestions.scrollTop = 0;
+  $('searchBody').scrollTop = 0;
 }
 const types = $('searchTypes').querySelectorAll('[data-type]');
 for (const button of types) {
@@ -118,7 +136,6 @@ for (const button of types) {
     }
   };
 }
-resetResults();
 
 // Query providers only on submit. Never send a pasted URL to a search service.
 function publicLink(value) {
@@ -190,30 +207,67 @@ async function findResults(query, signal, type) {
     });
 }
 
-function renderResult(item) {
+function group(title) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  section.append(heading);
+  $('searchResults').append(section);
+  return section;
+}
+
+// The icon stays in place if a thumbnail is slow or unavailable.
+function resultRow(section, { title, detail, image }, kind, action) {
   const row = document.createElement('button');
   row.type = 'button';
-  if (item.image) {
-    const image = new Image();
-    image.alt = '';
-    image.crossOrigin = 'anonymous';
-    image.referrerPolicy = 'no-referrer';
-    image.onerror = () => image.remove();
-    image.src = item.image;
-    row.append(image);
+  row.className = 'searchRow';
+  const icon = document.createElement('span');
+  icon.className = 'resultIcon ' + kind;
+  icon.setAttribute('aria-hidden', 'true');
+  if (kind === 'wiki') icon.textContent = 'W';
+  if (kind === 'tweet') icon.textContent = '𝕏';
+  if (kind === 'news') icon.textContent = 'Y';
+  if (kind === 'example') icon.append($('lookup').querySelector('svg').cloneNode(true));
+  if (image) {
+    const img = new Image();
+    img.alt = '';
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => icon.classList.add('loaded');
+    img.onerror = () => img.remove();
+    img.src = image;
+    icon.append(img);
   }
-  const label = document.createElement('span'), detail = document.createElement('small');
-  label.textContent = item.title;
-  detail.textContent = item.detail;
-  label.append(detail);
-  row.append(label);
+  const label = document.createElement('span');
+  label.className = 'resultLabel';
+  const name = document.createElement('strong');
+  name.textContent = title;
+  label.append(name);
+  if (detail) {
+    const info = document.createElement('small');
+    info.textContent = detail;
+    label.append(info);
+  }
+  const button = document.createElement('span');
+  button.className = 'resultVerb';
+  button.textContent = action;
+  row.append(icon, label, button);
+  section.append(row);
+  return row;
+}
+
+function renderResult(section, item) {
+  const kind = item.tweet != null ? 'tweet' : item.date ? 'news' : 'wiki';
+  const row = resultRow(section, item, kind, 'Use');
   row.onclick = async () => {
     const image = row.querySelector('img');
     if (image && !image.complete) {
-      $('queryStatus').textContent = 'Loading image…';
+      const verb = row.querySelector('.resultVerb');
+      verb.textContent = '…';
       try {
         await Promise.race([image.decode(), new Promise((resolve) => setTimeout(resolve, 2200))]);
       } catch {}
+      verb.textContent = 'Use';
     }
     if (!row.isConnected || suggestions.hidden || rec) return;
     closeSearch();
@@ -222,28 +276,74 @@ function renderResult(item) {
     const canvas = clipping(item, image?.naturalWidth ? image : null);
     setTarget(-2, null, { ...item, canvas, credits: image?.naturalWidth ? item.credits : null });
   };
-  $('searchResults').append(row);
 }
 
 function localMatches(text) {
-  if (!text || !['all', 'x'].includes(provider)) return 0;
+  if (!['all', 'x'].includes(provider)) return 0;
   const words = text.toLowerCase().replace(/^@/, '').split(/\s+/);
   const hits = [];
-  tweets.forEach(({ author, lines, title }, tweet) => {
+  tweets.forEach(({ author, lines, title, date }, tweet) => {
     const handle = author === 'SBF' ? 'SBF_FTX Sam Bankman-Fried' : 'stablekwon Terra';
     const body = lines.join(' ');
     const haystack = [author, handle, title, body].join(' ').toLowerCase();
     if (words.every((word) => haystack.includes(word)))
-      hits.push({ title: body, detail: author + ' · Tweet', tweet });
+      hits.push({ title: body, detail: author + ' · ' + date.replace(/^.*UTC  ·  /, ''), tweet });
   });
-  hits.forEach(renderResult);
-  return hits.length;
+  const visible = !text && provider === 'all' ? hits.filter(hit => hit.tweet !== activeTarget).slice(0, 2) : hits;
+  if (visible.length) {
+    const section = group('Saved tweets');
+    visible.forEach(item => renderResult(section, item));
+  }
+  return visible.length;
 }
+
+function showExamples() {
+  const wiki = provider === 'people';
+  const section = group(wiki ? 'Try Wikipedia' : 'Try Hacker News');
+  for (const title of wiki ? ['Ada Lovelace', 'Bitcoin'] : ['OpenAI', 'FTX']) {
+    const row = resultRow(section, { title }, 'example', 'Search');
+    row.onclick = () => {
+      query.value = title;
+      $('lookup').requestSubmit();
+    };
+  }
+}
+
+function linkInput(text) {
+  const scheme = /^[a-z][\w+.-]*:/i.test(text);
+  if (!scheme && !/^(?:\/\/|(?:[^\s/]+\.)+[^\s/.]+(?:[/?#]|$))/.test(text)) return null;
+  return publicLink(scheme ? text : 'https://' + text.replace(/^\/\//, '')) || false;
+}
+
+function externalLink(text) {
+  const more = $('externalSearch');
+  more.href = providers[provider].url + encodeURIComponent(text);
+  more.querySelector('span').textContent = providers[provider].external;
+  more.hidden = false;
+}
+
 function updateQuery() {
   resetResults();
   const text = query.value.trim();
-  if (text && localMatches(text))
-    $('queryStatus').textContent = 'Saved tweets';
+  const url = linkInput(text);
+  const status = $('queryStatus');
+  if (url !== null) {
+    status.textContent = url ? 'Preview ' + url.hostname + ' in Slop. Some sites block previews.'
+      : 'Use a public HTTPS link without login details.';
+    return;
+  }
+  const local = localMatches(text);
+  if (provider === 'x') {
+    if (text) externalLink(text);
+    status.textContent = text && !local ? 'No saved tweets match. Search X and paste a post link here.'
+      : providers.x.hint;
+  } else if (!text && provider !== 'all') {
+    showExamples();
+  } else if (provider === 'all' && !text) {
+    status.textContent = 'Search Wikipedia and Hacker News, or pick a tweet.';
+  } else if (text && !local) {
+    status.textContent = providers[provider].hint;
+  }
 }
 query.oninput = updateQuery;
 
@@ -251,25 +351,21 @@ $('lookup').onsubmit = async (e) => {
   e.preventDefault();
   if (!openSearch()) return;
   const text = query.value.trim();
-  resetResults();
-  if (!text) return;
-  const scheme = /^[a-z][\w+.-]*:/i.test(text);
-  if (scheme || /^(?:\/\/|(?:[^\s/]+\.)+[^\s/.]+(?:[/?#]|$))/.test(text)) {
-    const url = publicLink(scheme ? text : 'https://' + text.replace(/^\/\//, ''));
-    if (!url) return ($('queryStatus').textContent = 'Use a public HTTPS link without login details.');
-    return openPage(url);
-  }
+  if (!text) return updateQuery();
+  const url = linkInput(text);
+  if (url === false) return updateQuery();
+  if (url) return openPage(url);
   if (matchMedia('(pointer: coarse)').matches) query.blur();
-  submitted = text;
-  const status = $('queryStatus'), more = $('externalSearch');
-  more.href = providers[provider][2] + encodeURIComponent(text);
-  more.textContent = providers[provider][1] + ' ↗';
-  more.hidden = false;
-  const local = localMatches(text);
   if (provider === 'x') {
-    status.textContent = local ? 'Saved tweets' : 'Search X below, then paste a public post link here.';
+    updateQuery();
+    submitted = text;
     return;
   }
+  resetResults();
+  submitted = text;
+  const status = $('queryStatus');
+  externalLink(text);
+  const local = localMatches(text);
   status.textContent = 'Searching…';
   const controller = new AbortController();
   lookupRequest = controller;
@@ -279,11 +375,12 @@ $('lookup').onsubmit = async (e) => {
   await Promise.all(sources.map(async (type) => {
     try {
       const items = await findResults(text, controller.signal, type);
-      if (controller !== lookupRequest) return;
+      if (controller !== lookupRequest || !items.length) return;
       const visible = sources.length > 1 ? items.slice(0, 4) : items;
-      visible.forEach(renderResult);
+      const section = group(type === 'people' ? 'Wikipedia' : 'Hacker News');
+      visible.forEach(item => renderResult(section, item));
       count += visible.length;
-      if (count) status.textContent = '';
+      status.textContent = '';
     } catch {
       failed++;
     }
