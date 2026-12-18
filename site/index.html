@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="/icon128.png" />
     <meta
       name="description"
-      content="Throw snowballs and tomatoes at a photo or video, record the mess, or get Slop! for your browser. Photos and videos stay on your device."
+      content="Throw snowballs and tomatoes at a tweet, photo or video, record the mess, or get Slop! for your browser. Photos and videos stay on your device."
     />
     <link rel="preload" href="/OpenRunde-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
@@ -90,8 +90,8 @@
         <div id="qualityGroup">
           <div class="qualityRow">
             <canvas id="photoPreview" width="100" height="100" aria-hidden="true"></canvas
-            ><label for="quality">Photo quality</label><output id="qualityv" for="quality">38%</output
-            ><input type="range" min="1" max="100" step="1" value="38" id="quality" />
+            ><label for="quality">Tweet quality</label><output id="qualityv" for="quality">100%</output
+            ><input type="range" min="1" max="100" step="1" value="100" id="quality" />
           </div>
           <div class="qualityRow">
             <canvas id="snowPreview" width="100" height="100" aria-hidden="true"></canvas
@@ -190,26 +190,26 @@
         </button>
         <button id="exitPage" aria-label="Close web page" title="Close web page (Esc)">×</button>
       </nav>
-      <nav id="targets" aria-label="Choose a cutout">
-        <div class="targetControls">
-          <div id="categories"></div>
-          <div id="pager">
-            <button id="previous" title="Previous cutout (←)" aria-label="Previous cutout">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 10.5H8L14 4.5 12 2.5 2.5 12 12 21.5 14 19.5 8 13.5H21z" />
-              </svg>
-            </button>
-            <button id="next" title="Next cutout (→)" aria-label="Next cutout">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 10.5H16L10 4.5 12 2.5 21.5 12 12 21.5 10 19.5 16 13.5H3z" />
-              </svg>
-            </button>
-          </div>
+      <nav id="targets" aria-label="Tweets">
+        <button id="returnTweets" hidden>Back to tweets</button>
+        <div id="pager">
+          <button id="previous" title="Previous tweet (←)" aria-label="Previous tweet">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 10.5H8L14 4.5 12 2.5 2.5 12 12 21.5 14 19.5 8 13.5H21z" />
+            </svg>
+          </button>
+          <label id="tweetPicker">
+            Tweets <span id="position"></span>
+            <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M0 1.5 1.5 0 6 4.5 10.5 0 12 1.5 6 7.5Z"/></svg>
+            <select id="tweetList" aria-label="Choose a tweet"></select>
+          </label>
+          <button id="next" title="Next tweet (→)" aria-label="Next tweet">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10.5H16L10 4.5 12 2.5 21.5 12 12 21.5 10 19.5 16 13.5H3z" />
+            </svg>
+          </button>
         </div>
-        <div id="cutouts" role="group" aria-label="Cutouts"></div>
-        <div class="srOnly" aria-live="polite" aria-atomic="true">
-          <span id="targetName"></span> <span id="position"></span>
-        </div>
+        <span class="srOnly" aria-live="polite" aria-atomic="true" id="targetName"></span>
       </nav>
       <footer id="bar" aria-label="Throwing items">
         <button id="ice" aria-pressed="true" title="Snowball (1)">
@@ -351,6 +351,7 @@
         &nbsp;·&nbsp; <a href="/SHA256SUMS" download>SHA-256</a> &nbsp;·&nbsp; v2.5.0
       </p>
     </dialog>
+    <script src="tweets.js"></script>
     <script src="app.js"></script>
     <script src="browse.js"></script>
   </body>

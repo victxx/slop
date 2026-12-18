@@ -5,8 +5,7 @@ const $ = (id) => document.getElementById(id),
   clamp = (v, l, h) => Math.max(l, Math.min(v, h));
 const screenCanvas = $('scene'),
   ctx = screenCanvas.getContext('2d');
-let photo = new Image(),
-  demo = photo,
+let photo,
   videoSource = null,
   story = null,
   frameOpen = false,
@@ -16,72 +15,28 @@ const sheets = ['snow.png', 'tomatoes.png', 'splat.png', 'pulp.png'].map((src) =
   img.src = src;
   return img;
 });
-const categories = [
-  {
-    name: 'Founders',
-    items: [
-      ['sbf', 'Sam Bankman-Fried'],
-      ['holmes', 'Elizabeth Holmes'],
-      ['kwon', 'Do Kwon'],
-      ['javice', 'Charlie Javice'],
-      ['mashinsky', 'Alex Mashinsky'],
-    ],
-  },
-  {
-    name: 'Fruits',
-    items: [
-      ['strawberry', 'Strawberry bride'],
-      ['banana', 'Banana groom'],
-      ['pear', 'Pear thief'],
-      ['orange', 'Orange detective'],
-      ['pineapple', 'Pineapple diva'],
-    ],
-  },
-];
-const targets = categories.flatMap((category) =>
-  category.items.map(([id, name], position) => ({ category, position, id, name, path: id + '.webp' })),
-);
-const lastSeen = new Map(
-  categories.map((category) => [category, targets.findIndex((t) => t.category === category)]),
-);
 function targetFromLink() {
   const slug = location.hash.slice(1);
-  if (['drama', 'heist', 'fruits'].includes(slug)) return targets.findIndex((t) => t.id === 'strawberry');
-  return Math.max(
-    0,
-    targets.findIndex((t) => t.id === slug),
-  );
+  if (slug === 'kwon') return 1;
+  return Math.max(0, tweets.findIndex((tweet) => tweet.id === slug));
 }
 const initialTarget = targetFromLink();
 let activeTarget = initialTarget,
+  lastTweet = initialTarget,
   requestedTarget = activeTarget,
   imageRequest = 0;
-photo.src = targets[activeTarget].path;
-const targetButtons = categories.map((category) => {
-  const button = document.createElement('button');
-  button.textContent = category.name;
-  button.onclick = () => {
-    const index = lastSeen.get(category);
-    if (activeTarget !== index || requestedTarget !== index) setTarget(index);
-  };
-  $('categories').append(button);
-  return button;
+photo = tweetCard(tweets[activeTarget]);
+tweets.forEach(({ author, title }, index) => {
+  $('tweetList').add(new Option(author + ' · ' + title, String(index)));
 });
-const cutoutButtons = targets.map((item, index) => {
-  const button = document.createElement('button');
-  const img = new Image();
-  img.alt = '';
-  img.fetchPriority = 'low';
-  button.setAttribute('aria-label', item.name);
-  button.append(img);
-  button.onclick = () => {
-    if (activeTarget !== index || requestedTarget !== index) setTarget(index);
-  };
-  $('cutouts').append(button);
-  return button;
-});
+$('tweetList').onchange = (event) => {
+  setTarget(Number(event.target.value));
+  event.target.blur();
+};
+$('returnTweets').onclick = () => setTarget(lastTweet);
+
 function showTarget() {
-  const target = targets[activeTarget];
+  const target = tweets[activeTarget];
   const shared = !!videoSource?.srcObject;
   document.documentElement.classList.toggle('paper', !!target || !!story);
   document.documentElement.classList.toggle('webSource', shared || !!story);
@@ -94,29 +49,21 @@ function showTarget() {
   $('crop').hidden = !!target || !!story;
   $('playback').hidden = !videoSource || shared;
   document.documentElement.classList.toggle('playingVideo', !!videoSource && !shared);
-  document.querySelector('label[for="quality"]').textContent = videoSource
-    ? 'Video quality'
-    : 'Photo quality';
-  $('pager').hidden = $('cutouts').hidden = !target;
-  cutoutButtons.forEach((button, index) => {
-    const item = targets[index];
-    button.hidden = target?.category !== item.category;
-    button.setAttribute('aria-pressed', String(index === activeTarget));
-    const img = button.firstElementChild;
-    if (!button.hidden && !img.src) img.src = item.id + '-thumb.webp';
-  });
+  document.querySelector('label[for="quality"]').textContent = target
+    ? 'Tweet quality'
+    : videoSource ? 'Video quality' : 'Photo quality';
+  $('pager').hidden = !target;
+  $('returnTweets').hidden = !!target;
   if (target) {
-    lastSeen.set(target.category, activeTarget);
-    $('targetName').textContent = target.name;
-    $('position').textContent = target.position + 1 + ' / ' + target.category.items.length;
+    lastTweet = activeTarget;
+    $('tweetList').value = String(activeTarget);
+    $('position').textContent = activeTarget + 1 + ' / ' + tweets.length;
   }
-  screenCanvas.setAttribute(
-    'aria-label',
-    (story?.title ||
-      (target ? 'Paper cutout of ' + target.name : videoSource ? 'Your video' : 'Your photo')) +
-      '. Click or hold to throw.',
-  );
-  targetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(categories[i] === target?.category)));
+  const description = target
+    ? target.author + ' · ' + target.lines.join(' ') + ' · ' + target.date
+    : story?.title || (videoSource ? 'Your video' : 'Your photo');
+  $('targetName').textContent = description;
+  screenCanvas.setAttribute('aria-label', description + '. Click or hold to throw.');
 }
 showTarget();
 const tile = (w, h) => {
@@ -231,27 +178,27 @@ function paperTexture() {
 }
 const stock = paperTexture();
 function renderPhoto() {
-  const cutout = activeTarget >= 0 || !!story;
-  paperCtx.fillStyle = cutout ? stock : '#252423';
+  const framedMedia = activeTarget >= 0 || !!story;
+  paperCtx.fillStyle = framedMedia ? stock : '#252423';
   paperCtx.fillRect(0, 0, W, H);
   paperCtx.imageSmoothingQuality = 'high';
-  if (cutout) {
-    // Leave room for the controls while keeping the entire cutout visible.
+  if (framedMedia) {
+    // Leave room for the controls while keeping the entire card visible.
     const compact = innerHeight <= 530;
     const narrow = innerWidth <= 750;
-    const topInset = narrow ? 100 : compact ? 64 : 94;
-    const bottomInset = compact ? (innerWidth <= 440 ? 187 : 105) : narrow ? 249 : 192;
+    const topInset = compact ? (narrow ? 84 : 64) : narrow ? 100 : 94;
+    const bottomInset = compact ? (innerWidth <= 440 ? 148 : 105) : narrow ? 204 : 192;
     const top = Math.max(0.095, topInset / innerHeight) * H;
     const bottom = Math.max(0.16, bottomInset / innerHeight) * H;
     const availableHeight = Math.max(0.22 * H, H - top - bottom);
     const fit = Math.min((0.916 * W) / photo.width, availableHeight / photo.height);
-    scale = (story ? 1 : 0.75) * fit;
+    scale = story ? fit : Math.min(fit, (W * 640) / innerWidth / photo.width);
     ox = (W - photo.width * scale) / 2;
     oy = top + (H - top - bottom - photo.height * scale) / 2;
     paperCtx.save();
-    paperCtx.shadowColor = '#201a1740';
+    paperCtx.shadowColor = story ? '#201a1740' : '#0c334b20';
     paperCtx.shadowOffsetY = D * 0.005;
-    paperCtx.shadowBlur = D * 0.009;
+    paperCtx.shadowBlur = D * (story ? 0.009 : 0.022);
     paperCtx.drawImage(photo, ox, oy, photo.width * scale, photo.height * scale);
     paperCtx.restore();
   } else {
@@ -1353,16 +1300,14 @@ async function setTarget(index, file, card = null) {
   const request = ++imageRequest;
   requestedTarget = index;
   const shared = typeof MediaStream !== 'undefined' && file instanceof MediaStream;
-  const url = shared || card ? null : file ? URL.createObjectURL(file) : targets[index].path;
+  const url = file && !shared ? URL.createObjectURL(file) : null;
   const isVideo =
     shared || (file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name)));
   const img = card
     ? card.canvas
     : isVideo
       ? document.createElement('video')
-      : index === initialTarget
-        ? demo
-        : new Image();
+      : file ? new Image() : tweetCard(tweets[index]);
   try {
     if (isVideo) {
       img.loop = img.muted = img.playsInline = true;
@@ -1393,7 +1338,7 @@ async function setTarget(index, file, card = null) {
           renderPhoto();
         };
       }
-    } else if (!card && img !== demo) {
+    } else if (file) {
       img.src = url;
       await img.decode();
     }
@@ -1415,7 +1360,7 @@ async function setTarget(index, file, card = null) {
     if (file || card || activeTarget < 0) $('quality').value = file || card ? 100 : $('quality').defaultValue;
     activeTarget = index;
     showTarget();
-    const slug = index > 0 ? '#' + targets[index].id : '';
+    const slug = index > 0 ? '#' + tweets[index].id : '';
     if (location.protocol.startsWith('http'))
       history.replaceState(null, '', location.pathname + location.search + slug);
     edit(false);
@@ -1439,11 +1384,8 @@ async function setTarget(index, file, card = null) {
   }
 }
 function cycle(direction) {
-  const current = targets[requestedTarget];
-  if (!current) return setTarget(lastSeen.get(categories[direction > 0 ? 0 : 1]));
-  const size = current.category.items.length;
-  const first = requestedTarget - current.position;
-  setTarget(first + ((current.position + direction + size) % size));
+  if (requestedTarget < 0) return setTarget(lastTweet);
+  setTarget((requestedTarget + direction + tweets.length) % tweets.length);
 }
 $('previous').onclick = () => cycle(-1);
 $('next').onclick = () => cycle(1);
@@ -1631,7 +1573,7 @@ window.onresize = () => {
 $('clip').addEventListener('close', () => {
   if (ready) layout();
 });
-Promise.all([demo.decode(), ...sheets.map((s) => s.decode())])
+Promise.all(sheets.map((s) => s.decode()))
   .then(() => {
     makeArt();
     layout();

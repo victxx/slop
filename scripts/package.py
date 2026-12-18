@@ -18,9 +18,7 @@ files = sorted(shared + [
 ])
 pages = ["app.js", "browse.js", "index.html", "style.css", "Slop-on-page.mp4",
          "OpenRunde-Regular.woff2", "OpenRunde-Medium.woff2", "OpenRunde-Bold.woff2", "openrunde-OFL.txt"]
-cutouts = ["sbf", "holmes", "kwon", "javice", "mashinsky",
-           "strawberry", "banana", "pear", "orange", "pineapple"]
-pages += [f"{name}{suffix}.webp" for name in cutouts for suffix in ("", "-thumb")]
+pages.append("tweets.js")
 
 
 def require(condition, message):

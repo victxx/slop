@@ -293,7 +293,6 @@ h2 {
   bottom: var(--bottom);
   color: white;
   text-shadow: var(--text);
-  --thumb: clamp(44px, 4vw, 54px);
 }
 .srOnly {
   position: absolute;
@@ -302,107 +301,52 @@ h2 {
   overflow: hidden;
   clip-path: inset(50%);
 }
-.targetControls,
-#categories,
 #pager,
-#cutouts {
+#tweetPicker {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
-.targetControls {
-  justify-content: space-between;
-}
-#categories {
-  gap: 16px;
-}
-#categories button {
-  min-height: 40px;
+#pager button,
+#returnTweets,
+#tweetPicker {
+  height: 44px;
   font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
   text-shadow: inherit;
 }
-#categories button:first-child {
-  margin-left: 3px;
+#pager button {
+  width: 44px;
 }
-.paper #categories button {
-  color: #68686c;
+#pager button svg {
+  width: 19px;
+  height: 19px;
 }
-.paper #categories button[aria-pressed='true'],
-.paper #categories button:hover {
+#tweetPicker {
+  position: relative;
+  white-space: nowrap;
+}
+#tweetPicker svg {
+  width: 10px;
+  height: 7px;
+}
+#tweetPicker:hover,
+#tweetPicker:focus-within {
   color: var(--red);
 }
-#pager {
-  margin-right: -6px;
+#tweetPicker:focus-within {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
-#pager button {
-  width: 36px;
-  height: 40px;
+#position {
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
 }
-#pager svg {
-  width: 18px;
-  height: 18px;
-}
-#cutouts {
-  gap: 4px;
-  padding-top: 3px;
-}
-#cutouts button {
-  width: var(--thumb);
-  height: var(--thumb);
-  position: relative;
-  isolation: isolate;
-}
-#cutouts button::before {
-  content: '';
+#tweetList {
   position: absolute;
-  inset: 1px;
-  border-radius: 50%;
-  z-index: -1;
-}
-#cutouts button[aria-pressed='true']::before {
-  background: var(--red);
-}
-#cutouts img {
-  width: 88%;
-  height: 88%;
-  object-fit: contain;
-  pointer-events: none;
-  transition: transform 0.15s ease-out;
-  filter: drop-shadow(0 2px 2px #0002);
-}
-#cutouts button[aria-pressed='true'] img {
-  transform: translateY(-3px) rotate(-6deg);
-}
-#cutouts button::after {
-  content: attr(aria-label);
-  position: absolute;
-  bottom: calc(100% + 44px);
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
-  padding: 6px 9px;
-  background: var(--ink);
-  color: white;
-  white-space: nowrap;
-  border-radius: 6px;
-  visibility: hidden;
-  pointer-events: none;
-}
-#cutouts button:not([hidden]):nth-child(5n + 1)::after {
-  left: 0;
-  transform: none;
-}
-@media (hover: hover) {
-  #cutouts button:hover img {
-    transform: translateY(-5px) rotate(-5deg) scale(1.09);
-  }
-  #cutouts button:hover::after {
-    visibility: visible;
-  }
-}
-#cutouts button:focus-visible::after {
-  visibility: visible;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
 }
 .paper {
   --lift: 0 2px 6px #19191912, 0 6px 20px #19191909;
@@ -831,15 +775,6 @@ dialog video {
     left: 50%;
     transform: translateX(-50%);
   }
-  #targets {
-    --thumb: 46px;
-  }
-  .paper #bar {
-    bottom: calc(var(--bottom) + 104px);
-  }
-  .paper #hint {
-    bottom: calc(var(--bottom) + 201px);
-  }
   #bar {
     bottom: calc(var(--bottom) + 60px);
   }
@@ -946,9 +881,6 @@ dialog video {
     left: 10px;
     transform: none;
   }
-  #targets {
-    --thumb: 42px;
-  }
   .paper #bar,
   #bar {
     bottom: var(--bottom);
@@ -958,9 +890,6 @@ dialog video {
   }
 }
 @media (max-height: 530px) and (max-width: 440px) {
-  .paper #bar {
-    bottom: calc(var(--bottom) + 98px);
-  }
   #bar {
     bottom: calc(var(--bottom) + 54px);
     left: 50%;

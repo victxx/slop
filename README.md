@@ -27,11 +27,11 @@ To install directly from a checkout, select the [extension](extension/) folder i
 
 During a live recording, use the floating selector or press 1 and 2. Press R or Esc to stop, then **Save video**. Some sites block inline previews, but you can still download the file. Browser settings and other protected pages block injection. Use **Freeze** for a still frame and image filters, including on HTTP pages.
 
-In the web app, choose [Founders](https://slop.victorxva.com/) or [Fruits](https://slop.victorxva.com/#fruits). Click a thumbnail to pick a cutout, or step through the five choices with the on-screen arrows or the left and right arrow keys. Each category remembers your last selection during the session. You can also upload, paste or drop a photo or video. Use the frame tool to adjust the crop. Videos loop silently and can be paused. Recordings include the visible frames and Slop effects. Video support depends on the formats your browser can play.
+In the [web app](https://slop.victorxva.com/), use the Tweets menu to pick a post or step through the five tweets with the on-screen arrows or left and right arrow keys. You can also upload, paste or drop a photo or video. Use the frame tool to adjust the crop. Videos loop silently and can be paused. Recordings include the visible frames and Slop effects. Video support depends on the formats your browser can play.
 
 Choose **Got it** or press Escape to close the opening note about privacy and responsibility. The two tips that follow point to Upload and the browser extension. They advance automatically. Click the arrow to continue or press Escape to skip.
 
-Built-in targets and both throw effects start at 38% quality. Uploaded photos and videos open at 100%. The quality sliders also control the splats and debris.
+Both throw effects start at 38% quality. Tweets, uploaded photos and videos open at 100%. The quality sliders also control the splats and debris.
 
 ## Browse on the website
 
@@ -44,15 +44,15 @@ Click **Browse** (the magnifying glass on smaller screens) to search or paste an
 
 Search requests go directly to the selected provider when submitted. Linked pages, embeds and thumbnails load from their hosts. Slop processes shared tab video locally without capturing tab audio or the microphone. Only share a tab you are comfortable showing in your clip.
 
-## Paper cutouts
+## Tweets
 
-Each of the ten cutouts is a static AI-generated illustration. The Founders portraits take inspiration from newspaper clippings. The U.S. Department of Justice documents each case below.
+The web app draws five historical posts locally, using project logos as avatars. The cards are recreations. Selecting a tweet makes no request to X. The demo links below open Slop, and the sources link to the original posts or their archives.
 
-- [Elizabeth Holmes, Theranos](https://www.justice.gov/usao-ndca/pr/elizabeth-holmes-sentenced-more-11-years-defrauding-theranos-investors-hundreds) was convicted of defrauding investors.
-- [Sam Bankman-Fried, FTX](https://www.justice.gov/archives/opa/pr/samuel-bankman-fried-sentenced-25-years-his-orchestration-multiple-fraudulent-schemes) was convicted of fraud and conspiracy.
-- [Do Kwon, Terraform Labs](https://www.justice.gov/usao-sdny/pr/do-kwon-pleads-guilty-fraud) pleaded guilty to wire fraud and conspiracy.
-- [Charlie Javice, Frank](https://www.justice.gov/usao-sdny/pr/startup-ceo-charlie-javice-sentenced-85-months-prison-175-million-fraud) was convicted of fraud.
-- [Alex Mashinsky, Celsius](https://www.justice.gov/usao-sdny/pr/founder-celsius-sentenced-12-years-fraud-and-market-manipulation) pleaded guilty to commodities and securities fraud.
+- [1) What](https://slop.victorxva.com/#what) — [SBF, November 14, 2022 UTC](https://threadreaderapp.com/thread/1591989554881658880).
+- [Steady lads](https://slop.victorxva.com/#steady-lads) — [Do Kwon, May 9, 2022](https://www.sec.gov/files/terraform-trial-exhibit-p-353.pdf).
+- [FTX is fine](https://slop.victorxva.com/#ftx-is-fine) — [SBF, November 7, 2022, excerpt](https://content.fortune.com/wp-content/uploads/2023/11/GX-866.pdf).
+- [DAI](https://slop.victorxva.com/#dai) — [Do Kwon, March 23, 2022](https://decrypt.co/96098/hash).
+- [SOL at $3](https://slop.victorxva.com/#sol) — [SBF, January 9, 2021](https://x.com/SBF_FTX/status/1347964322459262977). Original wording preserved.
 
 ## What the extension can access
 
@@ -102,6 +102,6 @@ To package the checked-in code without npm, run `python3 scripts/package.py`. Th
 
 ## License
 
-Slop! code is available under the [MIT license](LICENSE). Mediabunny 1.66.8 is distributed under [MPL 2.0](extension/Mediabunny-LICENSE.txt) and its [source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is available separately. The joke targets are original AI-generated images.
+Slop! code is available under the [MIT license](LICENSE). Mediabunny 1.66.8 is distributed under [MPL 2.0](extension/Mediabunny-LICENSE.txt) and its [source](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is available separately.
 
 The site serves [Open Runde](https://github.com/lauridskern/open-runde) locally under the [SIL Open Font License](site/openrunde-OFL.txt).
