@@ -24,19 +24,42 @@
             >Made by <b>victorxva</b></a
           >
         </div>
-        <div class="tools" role="group" aria-label="Browse, upload and playback">
-          <button
-            id="browse"
-            title="Search or open a link"
-            aria-label="Browse the web"
-            aria-haspopup="dialog"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="7.5" />
-              <path d="m16 16 6 6" />
-            </svg>
-            <span>Browse</span>
-          </button>
+        <div id="finder" role="search" aria-label="Find a target">
+          <form id="lookup">
+            <label for="query" aria-label="Search">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 6 6" />
+              </svg>
+            </label>
+            <input id="query" type="search" placeholder="Search or paste a link"
+              aria-label="Search or paste a link" aria-controls="suggestions"
+              maxlength="2048" autocomplete="off" autocapitalize="off" spellcheck="false"
+              enterkeyhint="search" required />
+            <button type="button" id="clearQuery" aria-label="Clear search" hidden>×</button>
+            <button type="submit" id="go" aria-label="Search">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12h17M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </form>
+          <div id="suggestions" hidden>
+            <div id="searchTypes" role="group" aria-label="Search in">
+              <button data-type="all" aria-pressed="true">All</button>
+              <button data-type="people" aria-pressed="false">Wikipedia</button>
+              <button data-type="news" aria-pressed="false">News</button>
+              <button data-type="x" aria-pressed="false">X posts</button>
+              <button id="closeBrowse" aria-label="Close search">×</button>
+            </div>
+            <p id="queryStatus" role="status"></p>
+            <div id="searchResults"></div>
+            <div id="searchActions">
+              <a id="externalSearch" target="_blank" rel="noopener noreferrer" hidden></a>
+              <button id="shareTab" title="Share a browser tab to throw and record">Share tab</button>
+              <button id="useScreenshot" hidden>Upload screenshot</button>
+            </div>
+          </div>
+        </div>
+        <div class="tools" role="group" aria-label="Upload and playback">
           <button id="change" title="Upload a photo or video" aria-label="Upload a photo or video">
             <svg viewBox="0 0 24 24">
               <path
@@ -188,6 +211,7 @@
         <button id="shareInstead" title="Show a tab in Slop to record it">
           Share tab<span> to record</span>
         </button>
+        <button id="screenshotInstead" hidden>Screenshot</button>
         <button id="exitPage" aria-label="Close web page" title="Close web page (Esc)">×</button>
       </nav>
       <nav id="targets" aria-label="Tweets">
@@ -227,7 +251,7 @@
           aria-haspopup="dialog"
         >
           <svg viewBox="0 0 24 24"><path d="M10 2h4v9h5l-7 7-7-7h5zM3 19h18v3H3z" /></svg
-          ><span>Download extension</span>
+          ><span><span class="downloadWord">Download </span>extension</span>
         </button>
         <a
           id="source"
@@ -258,49 +282,13 @@
       </div>
       <p id="privacy">
         <strong>Your photos, videos, tab captures and recordings stay on your device.</strong>
-        When you use Browse, your searches and links go directly to the sites you choose.
+        Searches go to Wikipedia and Hacker News when you submit. Links open on their original sites.
       </p>
       <p id="responsibility">I supply the tomatoes and snowballs. I’m not responsible for where they land.</p>
       <form method="dialog">
         <span>— victorxva</span>
         <button class="white" autofocus>Got it</button>
       </form>
-    </dialog>
-    <dialog id="browserDialog" aria-labelledby="browseTitle">
-      <div class="browserTitle">
-        <h2 id="browseTitle">Browse</h2>
-        <button id="closeBrowse" aria-label="Close browser">×</button>
-      </div>
-      <form id="lookup">
-        <input
-          id="query"
-          type="search"
-          aria-label="Search or paste a link"
-          placeholder="Search or paste a link"
-          maxlength="2048"
-          autocomplete="off"
-          required
-          autofocus
-        />
-        <button type="submit" class="white" id="go">Go</button>
-      </form>
-      <div id="searchTypes" role="group" aria-label="Search in">
-        <button data-type="news" aria-pressed="true">News</button>
-        <button data-type="people" aria-pressed="false">People</button>
-        <button data-type="x" aria-pressed="false">Posts on X</button>
-      </div>
-      <p id="queryStatus" role="status"></p>
-      <div id="searchResults"></div>
-      <a id="externalSearch" target="_blank" rel="noopener noreferrer" hidden></a>
-      <div class="shareOption">
-        <section>
-          <strong>Use another tab</strong>
-          <p id="shareNote">
-            Open a page, then share its tab to throw and record here. Only share content you want visible.
-          </p>
-        </section>
-        <button id="shareTab" class="white">Share tab</button>
-      </div>
     </dialog>
     <dialog id="clip">
       <h2>Your video</h2>

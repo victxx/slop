@@ -35,14 +35,15 @@ Both throw effects start at 38% quality. Tweets, uploaded photos and videos open
 
 ## Browse on the website
 
-Click **Browse** (the magnifying glass on smaller screens) to search or paste an HTTPS link. No installation is required.
+Use the search field at the top of the page, or press **/**. Press Enter to search or open a public HTTPS link. Escape or tapping outside dismisses the results.
 
-- **News** searches Hacker News through Algolia. **People** searches Wikipedia. Click a result to throw at its headline or portrait, or use **Read page** to explore the source. When available, **Photo** links to image credits and licensing.
-- **Posts on X** opens a search on X. Paste a public post link in Slop to show the post.
+- **All** combines the five built-in tweets with Wikipedia and Hacker News. **Wikipedia** and **News** limit the search to one provider. Choose a result to record a local card. **Read page** opens the site, and **Photo** links to image credits when available.
+- **X posts** matches the local tweets and offers a link to search X. Paste a public post URL to view it in Slop.
+- On devices without tab sharing, use **Upload screenshot** to record a page that blocks embedding. On a live page, **Screenshot** opens the file picker.
 - **Browse** lets you scroll and follow links on sites that allow embedding. **Throw** puts the tomatoes and snowballs on top. Going back to Browse clears the splats.
 - For blocked pages or recording a live site, open the original in another tab, then choose **Share tab** in Slop on a supported desktop browser. Interact with the original tab and come back to Slop to throw. Use **Record** to start a clip and **Stop sharing** to disconnect.
 
-Search requests go directly to the selected provider when submitted. Linked pages, embeds and thumbnails load from their hosts. Slop processes shared tab video locally without capturing tab audio or the microphone. Only share a tab you are comfortable showing in your clip.
+Search requests go directly to the selected providers only when submitted. Linked pages, embeds and thumbnails load from their hosts. Slop processes shared tab video locally without capturing tab audio or the microphone. Only share a tab you are comfortable showing in your clip.
 
 ## Tweets
 

@@ -186,8 +186,10 @@ function renderPhoto() {
     // Leave room for the controls while keeping the entire card visible.
     const compact = innerHeight <= 530;
     const narrow = innerWidth <= 750;
-    const topInset = compact ? (narrow ? 84 : 64) : narrow ? 100 : 94;
-    const bottomInset = compact ? (innerWidth <= 440 ? 148 : 105) : narrow ? 204 : 192;
+    const topInset = narrow ? (compact ? 114 : 144) : compact ? 64 : 94;
+    const bottomInset = compact
+      ? (innerWidth <= 440 ? 148 : 105)
+      : narrow ? (story ? 252 : 204) : 192;
     const top = Math.max(0.095, topInset / innerHeight) * H;
     const bottom = Math.max(0.16, bottomInset / innerHeight) * H;
     const availableHeight = Math.max(0.22 * H, H - top - bottom);
@@ -1391,7 +1393,10 @@ $('previous').onclick = () => cycle(-1);
 $('next').onclick = () => cycle(1);
 window.addEventListener('hashchange', () => setTarget(targetFromLink()));
 function load(file) {
-  if (file) setTarget(-1, file);
+  if (file) {
+    closeSearch();
+    setTarget(-1, file);
+  }
 }
 $('change').onclick = () => $('file').click();
 $('file').onchange = (e) => {
@@ -1410,7 +1415,7 @@ window.ondrop = (e) => {
   $('drop').hidden = true;
   if (!$('welcome').open) load(e.dataTransfer.files[0]);
 };
-window.onpaste = (e) => !$('welcome').open && !$('browserDialog').open && load(e.clipboardData.files[0]);
+window.onpaste = (e) => !$('welcome').open && $('suggestions').hidden && e.target !== $('query') && load(e.clipboardData.files[0]);
 $('crop').onclick = () => edit(!editing);
 $('done').onclick = () => edit(false);
 $('zoom').oninput = renderPhoto;
@@ -1469,7 +1474,7 @@ screenCanvas.onpointercancel =
     };
 window.onblur = () => (held = null);
 window.onkeydown = (e) => {
-  if (e.target.tagName === 'SELECT' || $('welcome').open || $('browserDialog').open) return;
+  if (e.target.tagName === 'SELECT' || $('welcome').open || !$('suggestions').hidden || e.target.closest?.('#finder')) return;
   if (frameOpen) {
     if (e.key === 'Escape') closePage();
     if (e.key.startsWith('Arrow')) return;
@@ -1503,7 +1508,7 @@ function resetRecorder() {
   $('record').disabled = false;
 }
 $('record').onclick = () => {
-  if (frameOpen) return toast('To record a web page, open the original and share its tab.');
+  if (frameOpen) return toast($('shareInstead').hidden ? 'Upload a screenshot to record.' : 'Share a tab to record a live page.');
   if (rec) {
     if (rec.state !== 'recording' || $('record').disabled) return;
     $('record').disabled = true;
@@ -1591,14 +1596,14 @@ let tip = 0,
 function placeTip() {
   if (tour.hidden) return;
   const anchor = $(tip ? 'extension' : 'change').getBoundingClientRect();
-  const narrow = innerWidth <= 750;
-  const above = tip === 1 && !narrow;
+  const above = tip === 1 && anchor.top > innerHeight / 2;
   const center = anchor.left + anchor.width / 2;
   const left = clamp(center - (tip ? 0.6 : 0.32) * tour.offsetWidth, 12, innerWidth - tour.offsetWidth - 12);
   tour.classList.toggle('above', above);
   tour.style.left = left + 'px';
   tour.style.setProperty('--pointer', clamp(center - left, 20, tour.offsetWidth - 20) + 'px');
-  const top = above ? anchor.top - tour.offsetHeight - 12 : anchor.bottom + 14;
+  const below = Math.max(anchor.bottom, $('lookup').getBoundingClientRect().bottom);
+  const top = above ? anchor.top - tour.offsetHeight - 12 : below + 14;
   tour.style.top = top + 'px';
 }
 function dismissTour() {

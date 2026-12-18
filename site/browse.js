@@ -1,60 +1,123 @@
 'use strict';
 
-const browserDialog = $('browserDialog');
-const canShare = !!navigator.mediaDevices?.getDisplayMedia;
+const finder = $('finder'), query = $('query'), suggestions = $('suggestions');
+const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
 const providers = {
-  news: [
-    'Search tech news on Hacker News or paste a link.',
-    'Search Google News',
-    'https://news.google.com/search?q=',
-  ],
-  people: [
-    'Search Wikipedia for a person or paste a link.',
-    'Search Google',
-    'https://www.google.com/search?q=',
-  ],
-  x: ['Paste a public post link or look up a topic on X.', 'Search on X', 'https://x.com/search?q='],
+  all: ['Search people, topics and news, or paste a link.', 'Search Google', 'https://www.google.com/search?q='],
+  news: ['Search tech news on Hacker News.', 'Google News', 'https://news.google.com/search?q='],
+  people: ['Find a person or topic on Wikipedia.', 'Search Google', 'https://www.google.com/search?q='],
+  x: ['Paste a public post link or search X.', 'Search on X', 'https://x.com/search?q='],
 };
-let provider = 'news',
-  lookupRequest,
-  resumeVideo = false;
+let provider = 'all', lookupRequest, submitted = '', resumeVideo = false;
+
+function sizeResults() {
+  if (suggestions.hidden) return;
+  const viewport = window.visualViewport;
+  const height = viewport ? viewport.height + viewport.offsetTop : innerHeight;
+  const room = height - suggestions.getBoundingClientRect().top - 12;
+  suggestions.style.maxHeight = Math.max(80, Math.min(room, 440, innerHeight * 0.54)) + 'px';
+}
+window.visualViewport?.addEventListener('resize', sizeResults);
+window.visualViewport?.addEventListener('scroll', sizeResults);
+window.addEventListener('resize', sizeResults);
 
 function openSearch() {
-  if (rec) return toast('Finish recording before browsing.');
-  if (videoSource?.srcObject) return toast('Stop sharing before browsing another page.');
+  if (rec || videoSource?.srcObject) {
+    query.blur();
+    toast(rec ? 'Finish recording before searching.' : 'Stop sharing before searching.');
+    return false;
+  }
   dismissTour();
   panel(false);
-  edit(false);
-  browserDialog.showModal();
-  $('query').select();
+  if (editing) edit(false);
+  if (suggestions.hidden) {
+    suggestions.hidden = false;
+    document.documentElement.classList.add('searching');
+    sizeResults();
+  }
+  return true;
 }
-$('browse').onclick = $('findAgain').onclick = openSearch;
-$('closeBrowse').onclick = () => browserDialog.close();
-browserDialog.onclick = (event) => {
-  if (event.target !== browserDialog) return;
-  const r = browserDialog.getBoundingClientRect();
-  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)
-    browserDialog.close();
-};
-browserDialog.onclose = () => {
+function closeSearch() {
+  if (suggestions.hidden) return;
+  if (finder.contains(document.activeElement)) document.activeElement.blur();
+  suggestions.hidden = true;
+  document.documentElement.classList.remove('searching');
   if (lookupRequest) resetResults();
+}
+function focusSearch() {
+  if (!openSearch()) return;
+  query.focus({ preventScroll: true });
+  query.select();
+}
+$('findAgain').onclick = focusSearch;
+$('closeBrowse').onclick = closeSearch;
+query.onfocus = () => openSearch();
+query.onclick = () => openSearch();
+$('clearQuery').onclick = () => {
+  query.value = '';
+  resetResults();
+  query.focus();
 };
+document.addEventListener('pointerdown', (event) => {
+  if (suggestions.hidden || finder.contains(event.target)) return;
+  closeSearch();
+  if (event.target === screenCanvas) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+}, true);
+document.addEventListener('focusin', (event) => {
+  if (!finder.contains(event.target)) closeSearch();
+});
+window.addEventListener('blur', () => {
+  if (document.activeElement?.tagName === 'IFRAME') closeSearch();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === '/' && !event.target.closest?.('input,select,textarea,dialog,[contenteditable]') &&
+      !document.querySelector('dialog[open]')) {
+    event.preventDefault();
+    focusSearch();
+    return;
+  }
+  if (suggestions.hidden) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeSearch();
+    return;
+  }
+  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  const options = [query, ...$('searchResults').querySelectorAll('button')];
+  const index = options.indexOf(event.target);
+  if (index < 0 || options.length === 1) return;
+  event.preventDefault();
+  options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length].focus();
+}, true);
+
 function resetResults() {
   lookupRequest?.abort();
   lookupRequest = null;
+  submitted = '';
+  $('clearQuery').hidden = !query.value;
   $('queryStatus').textContent = providers[provider][0];
   $('searchResults').replaceChildren();
   $('externalSearch').hidden = true;
+  suggestions.scrollTop = 0;
 }
-$('query').oninput = resetResults;
-const types = $('searchTypes').querySelectorAll('button');
-for (const button of types)
+const types = $('searchTypes').querySelectorAll('[data-type]');
+for (const button of types) {
   button.onclick = () => {
+    const rerun = !!submitted;
     provider = button.dataset.type;
     for (const option of types) option.setAttribute('aria-pressed', String(option === button));
-    resetResults();
-    $('query').focus();
+    if (rerun) $('lookup').requestSubmit();
+    else {
+      updateQuery();
+      query.focus({ preventScroll: true });
+    }
   };
+}
 resetResults();
 
 // Query providers only on submit. Never send a pasted URL to a search service.
@@ -76,8 +139,8 @@ function publicLink(value) {
   }
 }
 
-async function findResults(query, signal) {
-  const people = provider === 'people';
+async function findResults(query, signal, type) {
+  const people = type === 'people';
   const lang = navigator.language.startsWith('es') ? 'es' : 'en';
   const wiki = 'https://' + lang + '.wikipedia.org';
   const endpoint = people
@@ -127,78 +190,111 @@ async function findResults(query, signal) {
     });
 }
 
+function renderResult(item) {
+  const row = document.createElement('button');
+  row.type = 'button';
+  if (item.image) {
+    const image = new Image();
+    image.alt = '';
+    image.crossOrigin = 'anonymous';
+    image.referrerPolicy = 'no-referrer';
+    image.onerror = () => image.remove();
+    image.src = item.image;
+    row.append(image);
+  }
+  const label = document.createElement('span'), detail = document.createElement('small');
+  label.textContent = item.title;
+  detail.textContent = item.detail;
+  label.append(detail);
+  row.append(label);
+  row.onclick = async () => {
+    const image = row.querySelector('img');
+    if (image && !image.complete) {
+      $('queryStatus').textContent = 'Loading image…';
+      try {
+        await Promise.race([image.decode(), new Promise((resolve) => setTimeout(resolve, 2200))]);
+      } catch {}
+    }
+    if (!row.isConnected || suggestions.hidden || rec) return;
+    closeSearch();
+    select(1);
+    if (item.tweet != null) return setTarget(item.tweet);
+    const canvas = clipping(item, image?.naturalWidth ? image : null);
+    setTarget(-2, null, { ...item, canvas, credits: image?.naturalWidth ? item.credits : null });
+  };
+  $('searchResults').append(row);
+}
+
+function localMatches(text) {
+  if (!text || !['all', 'x'].includes(provider)) return 0;
+  const words = text.toLowerCase().replace(/^@/, '').split(/\s+/);
+  const hits = [];
+  tweets.forEach(({ author, lines, title }, tweet) => {
+    const handle = author === 'SBF' ? 'SBF_FTX Sam Bankman-Fried' : 'stablekwon Terra';
+    const body = lines.join(' ');
+    const haystack = [author, handle, title, body].join(' ').toLowerCase();
+    if (words.every((word) => haystack.includes(word)))
+      hits.push({ title: body, detail: author + ' · Tweet', tweet });
+  });
+  hits.forEach(renderResult);
+  return hits.length;
+}
+function updateQuery() {
+  resetResults();
+  const text = query.value.trim();
+  if (text && localMatches(text))
+    $('queryStatus').textContent = 'Saved tweets';
+}
+query.oninput = updateQuery;
+
 $('lookup').onsubmit = async (e) => {
   e.preventDefault();
+  if (!openSearch()) return;
+  const text = query.value.trim();
   resetResults();
-  const text = $('query').value.trim();
   if (!text) return;
   const scheme = /^[a-z][\w+.-]*:/i.test(text);
   if (scheme || /^(?:\/\/|(?:[^\s/]+\.)+[^\s/.]+(?:[/?#]|$))/.test(text)) {
     const url = publicLink(scheme ? text : 'https://' + text.replace(/^\/\//, ''));
-    if (!url) return ($('queryStatus').textContent = 'Paste a public HTTPS link without login details.');
+    if (!url) return ($('queryStatus').textContent = 'Use a public HTTPS link without login details.');
     return openPage(url);
   }
-  const status = $('queryStatus');
-  const more = $('externalSearch');
+  if (matchMedia('(pointer: coarse)').matches) query.blur();
+  submitted = text;
+  const status = $('queryStatus'), more = $('externalSearch');
   more.href = providers[provider][2] + encodeURIComponent(text);
   more.textContent = providers[provider][1] + ' ↗';
   more.hidden = false;
+  const local = localMatches(text);
   if (provider === 'x') {
-    status.textContent = canShare
-      ? 'Find a post on X, then paste its link here or share the tab.'
-      : 'Find a public post on X and paste its link here.';
+    status.textContent = local ? 'Saved tweets' : 'Search X below, then paste a public post link here.';
     return;
   }
   status.textContent = 'Searching…';
   const controller = new AbortController();
   lookupRequest = controller;
-  const timeout = setTimeout(() => controller.abort(), 9000);
-  try {
-    const items = await findResults(text, controller.signal);
-    if (controller !== lookupRequest) return;
-    status.textContent =
-      (provider === 'people' ? 'Wikipedia' : 'Hacker News') +
-      (items.length ? ' · Pick a target' : ' · No matches. Try another search.');
-    for (const item of items) {
-      const row = document.createElement('button');
-      if (item.image) {
-        const image = new Image();
-        image.alt = '';
-        image.crossOrigin = 'anonymous';
-        image.referrerPolicy = 'no-referrer';
-        image.onerror = () => image.remove();
-        image.src = item.image;
-        row.append(image);
-      }
-      const label = document.createElement('span'),
-        detail = document.createElement('small');
-      label.textContent = item.title;
-      detail.textContent = item.detail;
-      label.append(detail);
-      row.append(label);
-      row.onclick = async () => {
-        const image = row.querySelector('img');
-        if (image && !image.complete) {
-          status.textContent = 'Loading portrait…';
-          try {
-            await Promise.race([image.decode(), new Promise((resolve) => setTimeout(resolve, 3000))]);
-          } catch {}
-        }
-        if (!row.isConnected || !browserDialog.open) return;
-        const canvas = clipping(item, image?.naturalWidth ? image : null);
-        browserDialog.close();
-        select(1);
-        setTarget(-2, null, { ...item, canvas, credits: image?.naturalWidth ? item.credits : null });
-      };
-      $('searchResults').append(row);
+  const sources = provider === 'all' ? ['people', 'news'] : [provider];
+  const timeout = setTimeout(() => controller.abort(), 8500);
+  let count = local, failed = 0;
+  await Promise.all(sources.map(async (type) => {
+    try {
+      const items = await findResults(text, controller.signal, type);
+      if (controller !== lookupRequest) return;
+      const visible = sources.length > 1 ? items.slice(0, 4) : items;
+      visible.forEach(renderResult);
+      count += visible.length;
+      if (count) status.textContent = '';
+    } catch {
+      failed++;
     }
-  } catch {
-    if (lookupRequest === controller)
-      status.textContent = 'Search unavailable. Try the link below or paste a URL.';
-  } finally {
-    clearTimeout(timeout);
-    if (lookupRequest === controller) lookupRequest = null;
-  }
+  }));
+  clearTimeout(timeout);
+  if (controller !== lookupRequest) return;
+  lookupRequest = null;
+  status.textContent = count ? '' : failed
+    ? 'Search unavailable. Try the link below or paste a URL.'
+    : 'No matches. Try another search.';
+  sizeResults();
 };
 
 // Draw the selected headline or portrait on paper so it can be recorded locally.
@@ -265,7 +361,7 @@ function setMode(browsing) {
 }
 function openPage(url) {
   if (rec) return toast('Finish recording before browsing.');
-  browserDialog.close();
+  closeSearch();
   panel(false);
   edit(false);
   clearAll();
@@ -298,13 +394,9 @@ function openPage(url) {
   $('frameHost').hidden = $('webTools').hidden = false;
   setMode(false);
   select(1);
-  toast(
-    canShare
-      ? 'Page blocked? Open ↗ and share that tab.'
-      : 'Some sites block previews. Open ↗ to view the original.',
-  );
 }
 function closePage() {
+  closeSearch();
   frameOpen = false;
   $('frameHost').replaceChildren();
   $('frameHost').hidden = $('webTools').hidden = true;
@@ -327,14 +419,15 @@ function stopSharing() {
 }
 $('stopShare').onclick = stopSharing;
 window.addEventListener('pagehide', stopSharing);
-if (!canShare) {
-  $('shareTab').hidden = $('shareInstead').hidden = true;
-  $('shareNote').textContent =
-    'Tab sharing is unavailable in this browser. You can upload a screenshot instead.';
-}
+$('shareTab').hidden = $('shareInstead').hidden = !canShare;
+$('useScreenshot').hidden = $('screenshotInstead').hidden = canShare;
+$('useScreenshot').onclick = $('screenshotInstead').onclick = () => {
+  closeSearch();
+  $('file').click();
+};
 $('shareTab').onclick = $('shareInstead').onclick = async () => {
   if (rec) return;
-  const message = (text) => (browserDialog.open ? ($('queryStatus').textContent = text) : toast(text));
+  const message = (text) => (!suggestions.hidden ? ($('queryStatus').textContent = text) : toast(text));
   try {
     const capture = await navigator.mediaDevices.getDisplayMedia({
       video: { displaySurface: 'browser' },
@@ -348,7 +441,7 @@ $('shareTab').onclick = $('shareInstead').onclick = async () => {
       capture.getTracks().forEach((track) => track.stop());
       return message('Choose a browser tab to share.');
     }
-    browserDialog.close();
+    closeSearch();
     select(1);
     await setTarget(-1, capture);
   } catch {
